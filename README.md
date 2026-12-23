@@ -46,7 +46,18 @@ $env:PATH = "$(Resolve-Path native/windows_amd64);$env:PATH"
 go test ./...
 ```
 
-The release pipeline that produces binaries for each platform does not exist yet.
+## Using the module (Windows, amd64)
+
+The module links against the native library at build time and loads it at run time. Download `bytereport_ffi.dll` and `bytereport_ffi.dll.lib` from the [v0.1.0 release](https://github.com/theerudito/bytereport-go/releases/tag/v0.1.0), then:
+
+```powershell
+go get github.com/theerudito/bytereport-go@v0.1.0
+$env:CGO_LDFLAGS = "-L<folder with bytereport_ffi.dll.lib>"
+$env:PATH = "<folder with bytereport_ffi.dll>;$env:PATH"
+go build ./...
+```
+
+`CGO_LDFLAGS` is required because the module cache is read-only and the library is not part of the module. You need a C compiler (MinGW gcc). The release only contains Windows amd64 binaries; other platforms need their own library build (`scripts/build-native.sh`).
 
 ## Without variables
 
