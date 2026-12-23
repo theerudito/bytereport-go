@@ -1,0 +1,56 @@
+*.deb
+*.exe
+*.dmg
+include/*
+
+# Tool caches and local state
+.atl/
+.engram/
+.codegraph/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and scratch output
+*.log
+*.tmp
+*.bak
+*.swp
+
+# Rust build output
+**/target/
+
+# Native binaries and linker files
+*.exe
+*.dll
+*.dylib
+*.so
+*.lib
+*.a
+*.pdb
+*.exp
+
+# Packages produced by build scripts
+*.deb
+*.dmg
+*.msi
+
+# Generated native library: built by scripts/build-native.sh, never versioned (see native/README.md)
+native/**/*.dll
+native/**/*.dll.lib
+native/**/*.so
+native/**/*.dylib
+native/**/*.a
+
+# Go test artifacts
+*.test
+*.out
+coverage.out
+
+# Reports written by manual runs (sample inputs stay tracked)
+/*.pdf
+/*.xlsx
+/*.html
+examples/**/*.pdf
+examples/**/*.xlsx
+examples/**/*.html

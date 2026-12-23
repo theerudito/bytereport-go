@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report version="1.0.3" name="Informe.brp">
+  <PageSetup size="A4" orientation="Portrait" title="Document" name="Page 1" grid_step="10" id="07899520-a419-4c08-8751-3c44c13f6241" show_grid="true">
+    <Size width="20.99" height="29.7"/>
+    <Margins left="1.00" top="1.00" right="1.00" bottom="1.00"/>
+    <Background background="#FFFFFF" transparent="false"/>
+    <Border sides="None" style="Solid" color="#000000"/>
+    <Engine engineVersion="Engine v1"/>
+    <Units units="Centimeters"/>
+    <Key/>
+    <Language lang="EN"/>
+  </PageSetup>
+  <DataSource name="Data" path="L3J1bi91c2VyLzEwMDAvZG9jLzk4ZWZlOTRmL2NvdW50cmllcy5qc29u"/>
+  <Pages>
+    <Page engine_version="Engine v1" grid_step="10.0" id="07899520-a419-4c08-8751-3c44c13f6241" key="" language="EN" name="Page 1" show_grid="true" title="Document" units="Centimeters">
+      <Band kind="Header Band" order="0" background="[34,197,94]" border_color="[0,0,0]" border_sides="None" border_style="Solid" border_width="1" can_grow="false" can_shrink="false" h="0.79" id="622c9ae1-1e1d-4f78-86c5-7ee2d56908ab" label="HeaderBand1" locked="false" name="HeaderBand1" opacity="1" parent_id="74c4e015-eb6a-42e8-9201-22ebffb2e868" print_on="all_pages" text_color="[25,45,25]" visible="true" w="18.99" x="1" y="1">
+        <Component kind="Text" order="4" align="Left" background="[255,255,255]" background_alpha="255" bind="" bold="true" border_color="[0,0,0]" border_sides="None" border_style="Solid" border_width="1" double_line="false" font_family="Arial" font_size="8" h="0.35" id="41413f3b-cca1-4b6f-8850-b0d218411d34" italic="false" label="COUNTRIES" last_fit_option="" locked="false" margin_bottom="0" margin_left="0" margin_right="0" margin_top="0" name="Text4" opacity="1" parent_id="622c9ae1-1e1d-4f78-86c5-7ee2d56908ab" text_color="[17,24,39]" text_format="General" underline="false" vertical_align="Middle" visible="true" w="5.96" word_wrap="false" x="1" y="1.4"/>
+      </Band>
+      <Band kind="Group Header Band" order="1" background="[234,179,8]" bind="{@countries.id_continent}" border_color="[0,0,0]" border_sides="None" border_style="Solid" border_width="1" can_grow="false" can_shrink="false" h="0.82" id="71c17489-5e7e-4662-83a6-d4974e476141" label="GroupHeaderBand1" locked="false" name="GroupHeaderBand1" opacity="1" print_on="all_pages" text_color="[25,45,25]" visible="true" w="18.99" x="1" y="1.86">
+        <Component kind="Text" order="5" align="Left" background="[255,255,255]" background_alpha="255" bind="ID CONTINENT:  {@countries.id_continent}" bold="true" border_color="[0,0,0]" border_sides="None" border_style="Solid" border_width="1" double_line="false" font_family="Arial" font_size="8" h="0.35" id="dab14ced-07a0-4982-9be4-5c2198c6ca83" italic="false" label="ID CONTINENT:  {@countries.id_continent}" last_fit_option="" locked="false" margin_bottom="0" margin_left="0" margin_right="0" margin_top="0" name="Text5" opacity="1" parent_id="71c17489-5e7e-4662-83a6-d4974e476141" text_color="[17,24,39]" text_format="General" underline="false" vertical_align="Middle" visible="true" w="5.96" word_wrap="false" x="1" y="2.25"/>
+      </Band>
+      <Band kind="Data Band" order="2" background="[20,184,166]" bind="{@countries}" border_color="[0,0,0]" border_sides="None" border_style="Solid" border_width="1" can_grow="false" can_shrink="false" columns="1" h="0.84" id="74c4e015-eb6a-42e8-9201-22ebffb2e868" label="DataBand1" locked="false" name="DataBand1" opacity="1" print_on="all_pages" sort="countries.name" text_color="[25,45,25]" visible="true" w="18.99" x="1" y="2.75">
+        <Component kind="Text" order="6" align="Left" background="[255,255,255]" background_alpha="255" bind="{@countries.name}" bold="false" border_color="[0,0,0]" border_sides="None" border_style="Solid" border_width="1" double_line="false" font_family="Arial" font_size="8" h="0.35" id="90f15141-7303-42cc-a138-72aa274be496" italic="false" label="{@countries.name}" last_fit_option="" locked="false" margin_bottom="0" margin_left="0" margin_right="0" margin_top="0" name="Text6" opacity="1" parent_id="74c4e015-eb6a-42e8-9201-22ebffb2e868" text_color="[17,24,39]" text_format="General" underline="false" vertical_align="Middle" visible="true" w="5.96" word_wrap="false" x="1" y="3.15"/>
+      </Band>
+      <Band kind="Group Footer Band" order="3" background="[244,63,94]" bind="" border_color="[0,0,0]" border_sides="Top" border_style="Solid" border_width="1" can_grow="false" can_shrink="false" h="0.79" id="e5072eb9-690d-461f-94b7-755904ce83bf" label="GroupFooterBand1" locked="false" name="GroupFooterBand1" opacity="1" parent_id="71c17489-5e7e-4662-83a6-d4974e476141" print_on="all_pages" text_color="[25,45,25]" visible="true" w="18.99" x="1" y="3.66">
+        <Component kind="Text" order="7" align="Left" background="[255,255,255]" background_alpha="255" bind="QUANTITY :  {@Count(GroupHeaderBand1)}" bold="true" border_color="[0,0,0]" border_sides="None" border_style="Solid" border_width="1" double_line="false" font_family="Arial" font_size="8" h="0.35" id="5c79a2f1-a784-48ac-935f-caff0c9d5777" italic="false" label="QUANTITY :  {@Count(GroupHeaderBand1)}" last_fit_option="" locked="false" margin_bottom="0" margin_left="0" margin_right="0" margin_top="0" name="Text7" opacity="1" parent_id="e5072eb9-690d-461f-94b7-755904ce83bf" text_color="[17,24,39]" text_format="General" underline="false" vertical_align="Middle" visible="true" w="5.96" word_wrap="false" x="1" y="4.06"/>
+      </Band>
+      <Band kind="Resume Band" order="8" background="[168,85,247]" border_color="[0,0,0]" border_sides="Top" border_style="Solid" border_width="1" can_grow="false" can_shrink="false" h="0.5" id="9b733d7b-6740-4c5a-aeec-2812891737ba" label="ResumeBand1" locked="false" name="ResumeBand1" opacity="1" print_on="last_page" resume_print_on_explicit="false" text_color="[25,45,25]" visible="true" w="19" x="0" y="3.5">
+        <Component kind="Text" order="9" align="Left" background="[255,255,255]" background_alpha="255" bind="TOTAL:  {@Count(DataBand1)}" bold="true" border_color="[0,0,0]" border_sides="None" border_style="Solid" border_width="1" double_line="false" font_family="Arial" font_size="8" h="0.44" id="2ddf133e-4d5d-4e76-abf6-5998057cd1a5" italic="false" label="TOTAL:  {@Count(DataBand1)}" last_fit_option="" locked="false" margin_bottom="0" margin_left="0" margin_right="0" margin_top="0" name="Text8" opacity="1" parent_id="9b733d7b-6740-4c5a-aeec-2812891737ba" text_color="[17,24,39]" text_format="General" underline="false" vertical_align="Middle" visible="true" w="5.96" word_wrap="false" x="1" y="4.92"/>
+      </Band>
+    </Page>
+  </Pages>
+</Report>
