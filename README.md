@@ -32,7 +32,7 @@ engine and the CLI with `examples/basic`).
 ## Install and test
 
 ```text
-go get github.com/theerudito/bytereport-go@latest
+go get github.com/theerudito/bytereport-go/pkg/bytereport@latest
 ```
 
 The native library for each platform is embedded in the module with `go:embed`. Nothing
