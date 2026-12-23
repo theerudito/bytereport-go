@@ -1,16 +1,20 @@
-//go:build !cgo || (!windows && !linux && !darwin)
+//go:build !(windows || linux || darwin)
 
 package ffi
 
-// Report is an opaque native report handle. Without cgo there is never a handle.
+// Report is an opaque native report handle. On unsupported systems it never holds a handle.
 type Report struct{}
 
 const unavailable = "native ByteReport FFI is unavailable on this operating system"
 
+// ABIVersion returns 0 when the native library is unavailable.
+func ABIVersion() uint32 { return 0 }
+
+// Render reports that the native library is unavailable.
+func Render(_, _, _ []byte) ([]byte, string) { return nil, unavailable }
+
 // NewReport reports that the native library is unavailable.
-func NewReport(_ []byte) (Report, string) {
-	return Report{}, unavailable
-}
+func NewReport(_ []byte) (Report, string) { return Report{}, unavailable }
 
 // FreeReport is a no-op without the native library.
 func FreeReport(_ Report) {}

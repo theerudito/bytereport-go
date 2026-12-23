@@ -54,3 +54,10 @@ coverage.out
 examples/**/*.pdf
 examples/**/*.xlsx
 examples/**/*.html
+
+# Native libraries embedded by the native package (versioned on purpose)
+!native/windows_amd64/bytereport_ffi.dll
+!native/linux_amd64/libbytereport_ffi.so
+!native/linux_arm64/libbytereport_ffi.so
+!native/darwin_amd64/libbytereport_ffi.dylib
+!native/darwin_arm64/libbytereport_ffi.dylib
