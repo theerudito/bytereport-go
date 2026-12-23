@@ -46,18 +46,40 @@ $env:PATH = "$(Resolve-Path native/windows_amd64);$env:PATH"
 go test ./...
 ```
 
-## Using the module (Windows, amd64)
+## Using the module
 
-The module links against the native library at build time and loads it at run time. Download `bytereport_ffi.dll` and `bytereport_ffi.dll.lib` from the [v0.1.0 release](https://github.com/theerudito/bytereport-go/releases/tag/v0.1.0), then:
+The module links against the native library at build time and loads it at run time. Download the archive for your platform from the [v0.1.1 release](https://github.com/theerudito/bytereport-go/releases/tag/v0.1.1) and extract it.
+
+| Platform | Archive | Files inside |
+|---|---|---|
+| Windows amd64 | `bytereport-ffi-windows_amd64.zip` | `bytereport_ffi.dll`, `bytereport_ffi.dll.lib` |
+| Linux amd64 | `bytereport-ffi-linux_amd64.tar.gz` | `libbytereport_ffi.so` |
+| Linux arm64 | `bytereport-ffi-linux_arm64.tar.gz` | `libbytereport_ffi.so` |
+| macOS Intel | `bytereport-ffi-darwin_amd64.tar.gz` | `libbytereport_ffi.dylib` |
+| macOS Apple Silicon | `bytereport-ffi-darwin_arm64.tar.gz` | `libbytereport_ffi.dylib` |
+
+Windows (PowerShell):
 
 ```powershell
-go get github.com/theerudito/bytereport-go@v0.1.0
+go get github.com/theerudito/bytereport-go@v0.1.1
 $env:CGO_LDFLAGS = "-L<folder with bytereport_ffi.dll.lib>"
 $env:PATH = "<folder with bytereport_ffi.dll>;$env:PATH"
 go build ./...
 ```
 
-`CGO_LDFLAGS` is required because the module cache is read-only and the library is not part of the module. You need a C compiler (MinGW gcc). The release only contains Windows amd64 binaries; other platforms need their own library build (`scripts/build-native.sh`).
+Linux and macOS (bash):
+
+```bash
+go get github.com/theerudito/bytereport-go@v0.1.1
+export CGO_LDFLAGS="-L<folder with the library>"
+export LD_LIBRARY_PATH="<folder with the library>:$LD_LIBRARY_PATH"     # Linux
+export DYLD_LIBRARY_PATH="<folder with the library>:$DYLD_LIBRARY_PATH" # macOS
+go build ./...
+```
+
+`CGO_LDFLAGS` is required because the module cache is read-only and the library is not part of the module. You need a C compiler (MinGW gcc on Windows).
+
+The libraries are built by GitHub Actions on native runners. Only Windows amd64 has been run end to end so far; on Linux and macOS, if the loader cannot find the library, check the `*_LIBRARY_PATH` variable above. On macOS, a library downloaded from the internet may be blocked by Gatekeeper: `xattr -d com.apple.quarantine <file>` removes that flag.
 
 ## Without variables
 
