@@ -192,4 +192,4 @@ Runnable examples are the `Example…` functions in `pkg/bytereport/example_test
 
 MIT License. See [LICENSE](LICENSE). The native library it loads (`bytereport-ffi`) is covered by its own license; see the note below.
 
-Note: this module is MIT, but it loads `bytereport_ffi`, whose license is the Between Bytes Software Non-Commercial License. Its terms apply to that library.
+Note: this module is MIT, but it loads `bytereport_ffi`, whose license is the Between Bytes Software Evaluation License. Its terms apply to that library.
