@@ -20,25 +20,25 @@ type FileSource struct {
 	Path string
 }
 
-// Report is a report instance. Create it with NewReport, load a template, set its variables and
+// ByteReport is a report instance. Create it with NewByteReport, load a template, set its variables and
 // data sources, then export it. Release it with Close (a finalizer releases it too).
-type Report struct {
+type ByteReport struct {
 	native  ffi.Report
 	loaded  bool
 	closed  bool
 	initErr string
 }
 
-// NewReport creates an empty report instance. Load a template with LoadReport or LoadReportFile.
-func NewReport() *Report {
+// NewByteReport creates an empty report instance. Load a template with LoadReport or LoadReportFile.
+func NewByteReport() *ByteReport {
 	native, message := ffi.NewReport()
-	report := &Report{native: native, initErr: message}
-	runtime.SetFinalizer(report, (*Report).Close)
+	report := &ByteReport{native: native, initErr: message}
+	runtime.SetFinalizer(report, (*ByteReport).Close)
 	return report
 }
 
 // LoadReport loads .brp bytes. A validation failure keeps the previous template.
-func (r *Report) LoadReport(template []byte) error {
+func (r *ByteReport) LoadReport(template []byte) error {
 	if err := r.open(); err != nil {
 		return err
 	}
@@ -53,7 +53,7 @@ func (r *Report) LoadReport(template []byte) error {
 }
 
 // LoadReportFile reads a .brp file on the Go host and loads it.
-func (r *Report) LoadReportFile(path string) error {
+func (r *ByteReport) LoadReportFile(path string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return &Error{Message: "cannot read report: " + err.Error()}
@@ -62,7 +62,7 @@ func (r *Report) LoadReportFile(path string) error {
 }
 
 // Close releases the native report. Calling it more than once is safe.
-func (r *Report) Close() {
+func (r *ByteReport) Close() {
 	if r == nil || r.closed {
 		return
 	}
@@ -74,7 +74,7 @@ func (r *Report) Close() {
 }
 
 // ClearData removes the root data and every named data source. Variables stay.
-func (r *Report) ClearData() error {
+func (r *ByteReport) ClearData() error {
 	if err := r.ready(); err != nil {
 		return err
 	}
@@ -82,7 +82,7 @@ func (r *Report) ClearData() error {
 }
 
 // ClearVariables removes every variable. Data sources stay.
-func (r *Report) ClearVariables() error {
+func (r *ByteReport) ClearVariables() error {
 	if err := r.ready(); err != nil {
 		return err
 	}
@@ -90,7 +90,7 @@ func (r *Report) ClearVariables() error {
 }
 
 // SetVariable sets one variable. The value is encoded as JSON: a string, number, boolean, or nil.
-func (r *Report) SetVariable(name string, value any) error {
+func (r *ByteReport) SetVariable(name string, value any) error {
 	if err := r.ready(); err != nil {
 		return err
 	}
@@ -102,7 +102,7 @@ func (r *Report) SetVariable(name string, value any) error {
 }
 
 // SetVariables sets several variables from one object, replacing matching names.
-func (r *Report) SetVariables(values map[string]any) error {
+func (r *ByteReport) SetVariables(values map[string]any) error {
 	if err := r.ready(); err != nil {
 		return err
 	}
@@ -114,7 +114,7 @@ func (r *Report) SetVariables(values map[string]any) error {
 }
 
 // SetDataSourceFromJSON validates and sets one named data source from JSON bytes in memory.
-func (r *Report) SetDataSourceFromJSON(name string, data []byte) error {
+func (r *ByteReport) SetDataSourceFromJSON(name string, data []byte) error {
 	if err := r.ready(); err != nil {
 		return err
 	}
@@ -123,7 +123,7 @@ func (r *Report) SetDataSourceFromJSON(name string, data []byte) error {
 
 // SetDataSourcesFromJSON sets several named data sources from memory. The whole batch is
 // validated first; a repeated name is an error.
-func (r *Report) SetDataSourcesFromJSON(sources ...Source) error {
+func (r *ByteReport) SetDataSourcesFromJSON(sources ...Source) error {
 	if err := r.ready(); err != nil {
 		return err
 	}
@@ -137,7 +137,7 @@ func (r *Report) SetDataSourcesFromJSON(sources ...Source) error {
 }
 
 // SetDataSourceFromFile reads one named JSON data source from the Go host and sets it.
-func (r *Report) SetDataSourceFromFile(name, path string) error {
+func (r *ByteReport) SetDataSourceFromFile(name, path string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return &Error{Message: "cannot read data source: " + err.Error()}
@@ -147,7 +147,7 @@ func (r *Report) SetDataSourceFromFile(name, path string) error {
 
 // SetDataSourcesFromFile reads several named JSON data sources from the Go host. Every file is
 // read before any source changes.
-func (r *Report) SetDataSourcesFromFile(sources ...FileSource) error {
+func (r *ByteReport) SetDataSourcesFromFile(sources ...FileSource) error {
 	batch := make([]Source, len(sources))
 	for index, source := range sources {
 		data, err := os.ReadFile(source.Path)
@@ -160,7 +160,7 @@ func (r *Report) SetDataSourcesFromFile(sources ...FileSource) error {
 }
 
 // ExportToPDF renders the report and returns the PDF bytes.
-func (r *Report) ExportToPDF() ([]byte, error) {
+func (r *ByteReport) ExportToPDF() ([]byte, error) {
 	if err := r.ready(); err != nil {
 		return nil, err
 	}
@@ -172,7 +172,7 @@ func (r *Report) ExportToPDF() ([]byte, error) {
 }
 
 // ExportToExcel renders the report and returns the .xlsx workbook bytes.
-func (r *Report) ExportToExcel() ([]byte, error) {
+func (r *ByteReport) ExportToExcel() ([]byte, error) {
 	if err := r.ready(); err != nil {
 		return nil, err
 	}
@@ -184,7 +184,7 @@ func (r *Report) ExportToExcel() ([]byte, error) {
 }
 
 // open checks that the instance can be used for loading.
-func (r *Report) open() error {
+func (r *ByteReport) open() error {
 	if r == nil || r.closed {
 		return &Error{Message: "report is closed"}
 	}
@@ -195,7 +195,7 @@ func (r *Report) open() error {
 }
 
 // ready checks that a template is loaded.
-func (r *Report) ready() error {
+func (r *ByteReport) ready() error {
 	if err := r.open(); err != nil {
 		return err
 	}

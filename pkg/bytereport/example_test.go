@@ -6,12 +6,12 @@ import (
 	"github.com/theerudito/bytereport-go/pkg/bytereport"
 )
 
-// ExampleReport_ExportToPDF shows the basic flow: create, load a template, set data, export.
+// ExampleByteReport_ExportToPDF shows the basic flow: create, load a template, set data, export.
 //
 // It has no output comment on purpose: running it needs the native library. The behavior is
 // covered by the tests in report_test.go.
-func ExampleReport_ExportToPDF() {
-	report := bytereport.NewReport()
+func ExampleByteReport_ExportToPDF() {
+	report := bytereport.NewByteReport()
 	defer report.Close()
 
 	template := []byte(`<Report><Component kind="Text" text="Hello" x="1" y="1" w="5" h="0.5"/></Report>`)

@@ -23,9 +23,9 @@ const namedSourcesTemplate = `<Report version="1.0.2"><Bands>
 </Bands></Report>`
 
 // loadedReport returns a report with template loaded, or fails the test.
-func loadedReport(t *testing.T, template string) *Report {
+func loadedReport(t *testing.T, template string) *ByteReport {
 	t.Helper()
-	report := NewReport()
+	report := NewByteReport()
 	if err := report.LoadReport([]byte(template)); err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +33,7 @@ func loadedReport(t *testing.T, template string) *Report {
 }
 
 // exportPDF exports to a temporary file and returns its bytes.
-func exportPDF(t *testing.T, report *Report) []byte {
+func exportPDF(t *testing.T, report *ByteReport) []byte {
 	t.Helper()
 	data, err := report.ExportToPDF()
 	if err != nil {
@@ -43,7 +43,7 @@ func exportPDF(t *testing.T, report *Report) []byte {
 }
 
 func TestEmptyReportRejectsEmptyTemplate(t *testing.T) {
-	report := NewReport()
+	report := NewByteReport()
 	defer report.Close()
 	if err := report.LoadReport(nil); err == nil || err.Error() != "bytereport: report input is empty" {
 		t.Fatalf("expected empty template error, got %v", err)
@@ -78,7 +78,7 @@ func TestLifecycleAndReloadKeepsStateOnFailure(t *testing.T) {
 }
 
 func TestLoadReportFileKeepsStateOnFailure(t *testing.T) {
-	report := NewReport()
+	report := NewByteReport()
 	defer report.Close()
 	templatePath := filepath.Join(t.TempDir(), "report.brp")
 	if err := os.WriteFile(templatePath, []byte(itemsTemplate), 0o600); err != nil {

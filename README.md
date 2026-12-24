@@ -11,7 +11,7 @@ The same functions exist in every ByteReport frontend. Go uses PascalCase:
 
 | Function | Purpose |
 | --- | --- |
-| `NewReport()` | Creates an instance. Load a template before exporting. |
+| `NewByteReport()` | Creates an instance. Load a template before exporting. |
 | `LoadReport(template []byte)` | Loads `.brp` bytes. A failed load keeps the previous template. |
 | `LoadReportFile(path)` | Loads a `.brp` file from the Go host. |
 | `Close()` | Releases the instance. Safe to call more than once. |
@@ -33,7 +33,7 @@ alternating arguments, so several sources are passed as one value each.
 ## Example
 
 ```go
-report := bytereport.NewReport()
+report := bytereport.NewByteReport()
 defer report.Close()
 
 if err := report.LoadReportFile("Informe.brp"); err != nil {

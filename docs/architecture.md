@@ -3,7 +3,7 @@
 The Go module has three layers. Each one knows only the layer below it.
 
 ```
-pkg/bytereport      public API: NewReport, LoadReport, SetVariable, ExportToPDF() ([]byte, error), ...
+pkg/bytereport      public API: NewByteReport, LoadReport, SetVariable, ExportToPDF() ([]byte, error), ...
     |
 internal/ffi        loads the native library, binds its functions, converts Go values to bytes
     |
@@ -14,7 +14,7 @@ bytereport_engine   headless engine: accepts bytes only
 
 ## Layers
 
-- **`pkg/bytereport`** owns the Go types (`Report`, `Source`, `FileSource`, `Error`). It encodes
+- **`pkg/bytereport`** owns the Go types (`ByteReport`, `Source`, `FileSource`, `Error`). It encodes
   values as JSON, reads and writes files on the Go host, and never touches C pointers.
 - **`internal/ffi`** owns the native calls. `load.go` writes the embedded library to the user
   cache, checks its SHA-256 and loads it. `bindings.go` resolves each symbol by name and checks the
@@ -23,7 +23,7 @@ bytereport_engine   headless engine: accepts bytes only
 
 ## Lifecycle
 
-`NewReport()` creates an empty native handle. `LoadReport` validates the template in the native
+`NewByteReport()` creates an empty native handle. `LoadReport` validates the template in the native
 library and replaces it only on success. `Close` frees the handle; a finalizer frees it too if the
 caller forgets.
 
