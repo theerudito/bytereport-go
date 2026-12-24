@@ -28,6 +28,16 @@ func load() error {
 			loadErr = err
 			return
 		}
+		versionSymbol, err := lookupSymbol(handle, "bytereport_abi_version")
+		if err != nil {
+			loadErr = fmt.Errorf("native ByteReport library does not match this module: %w", err)
+			return
+		}
+		symAbiVersion = versionSymbol
+		if version := abiVersion(); version != 5 {
+			loadErr = fmt.Errorf("native ByteReport ABI version %d is incompatible with version 5", version)
+			return
+		}
 		loadErr = bindSymbols(handle)
 	})
 	return loadErr

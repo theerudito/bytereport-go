@@ -9,7 +9,7 @@ func TestEmbeddedLibraryMatchesABIVersion(t *testing.T) {
 	if err := load(); err != nil {
 		t.Fatalf("embedded native library did not load: %v", err)
 	}
-	if got := ABIVersion(); got != 1 {
-		t.Fatalf("ABIVersion() = %d, want 1", got)
+	if got := ABIVersion(); got != 5 {
+		t.Fatalf("ABIVersion() = %d, want 5", got)
 	}
 }

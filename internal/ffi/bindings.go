@@ -15,23 +15,23 @@ type byteReportBuffer struct {
 }
 
 // Addresses of the native functions, bound by bindSymbols. Signatures follow
-// native/include/bytereport_ffi/bytereport_ffi.h; handles are opaque addresses.
+// native/include/bytereport_ffi/bytereport_ffi.h (ABI version 5); handles are opaque addresses.
 var (
-	symAbiVersion              uintptr
-	symRenderHeadless          uintptr
-	symReportNew               uintptr
-	symReportFree              uintptr
-	symReportSetVariablesJSON  uintptr
-	symReportSetVariable       uintptr
-	symReportSetDataJSON       uintptr
-	symReportAddDataSourceJSON uintptr
-	symReportClearData         uintptr
-	symReportExportPDF         uintptr
-	symReportExportExcel       uintptr
-	symReportPreviewJSON       uintptr
-	symReportExportPDFSigned   uintptr
-	symBufferFree              uintptr
-	symLastErrorMessage        uintptr
+	symAbiVersion               uintptr
+	symReportNew                uintptr
+	symReportLoadReport         uintptr
+	symReportFree               uintptr
+	symReportSetVariables       uintptr
+	symReportClearVariables     uintptr
+	symReportSetVariable        uintptr
+	symReportSetDataJSON        uintptr
+	symReportSetDataSourceJSON  uintptr
+	symReportSetDataSourcesJSON uintptr
+	symReportClearData          uintptr
+	symReportExportToPDF        uintptr
+	symReportExportToExcel      uintptr
+	symBufferFree               uintptr
+	symLastErrorMessage         uintptr
 )
 
 // bindSymbols resolves every function the adapter uses. A missing symbol means the library
@@ -42,18 +42,18 @@ func bindSymbols(lib uintptr) error {
 		name    string
 	}{
 		{&symAbiVersion, "bytereport_abi_version"},
-		{&symRenderHeadless, "bytereport_render_headless"},
 		{&symReportNew, "bytereport_report_new"},
+		{&symReportLoadReport, "bytereport_report_load_report"},
 		{&symReportFree, "bytereport_report_free"},
-		{&symReportSetVariablesJSON, "bytereport_report_set_variables_json"},
+		{&symReportSetVariables, "bytereport_report_set_variables"},
+		{&symReportClearVariables, "bytereport_report_clear_variables"},
 		{&symReportSetVariable, "bytereport_report_set_variable"},
 		{&symReportSetDataJSON, "bytereport_report_set_data_json"},
-		{&symReportAddDataSourceJSON, "bytereport_report_add_data_source_json"},
+		{&symReportSetDataSourceJSON, "bytereport_report_set_data_source_from_json"},
+		{&symReportSetDataSourcesJSON, "bytereport_report_set_data_sources_from_json"},
 		{&symReportClearData, "bytereport_report_clear_data"},
-		{&symReportExportPDF, "bytereport_report_export_pdf"},
-		{&symReportExportExcel, "bytereport_report_export_excel"},
-		{&symReportPreviewJSON, "bytereport_report_preview_json"},
-		{&symReportExportPDFSigned, "bytereport_report_export_pdf_signed"},
+		{&symReportExportToPDF, "bytereport_report_export_to_pdf"},
+		{&symReportExportToExcel, "bytereport_report_export_to_excel"},
 		{&symBufferFree, "bytereport_buffer_free"},
 		{&symLastErrorMessage, "bytereport_last_error_message"},
 	}
@@ -77,21 +77,24 @@ func abiVersion() uint32 {
 	return uint32(callN(symAbiVersion))
 }
 
-func renderHeadless(report unsafe.Pointer, reportLen uintptr, data unsafe.Pointer, dataLen uintptr, variables unsafe.Pointer, variablesLen uintptr, output unsafe.Pointer) int32 {
-	return int32(callN(symRenderHeadless,
-		uintptr(report), reportLen, uintptr(data), dataLen, uintptr(variables), variablesLen, uintptr(output)))
-}
-
-func reportNew(template unsafe.Pointer, templateLen uintptr) uintptr {
-	return callN(symReportNew, uintptr(template), templateLen)
+func reportNew() uintptr {
+	return callN(symReportNew)
 }
 
 func reportFree(report uintptr) {
 	callN(symReportFree, report)
 }
 
-func reportSetVariablesJSON(report uintptr, json unsafe.Pointer, jsonLen uintptr) int32 {
-	return int32(callN(symReportSetVariablesJSON, report, uintptr(json), jsonLen))
+func reportLoadReport(report uintptr, template unsafe.Pointer, templateLen uintptr) int32 {
+	return int32(callN(symReportLoadReport, report, uintptr(template), templateLen))
+}
+
+func reportSetVariables(report uintptr, json unsafe.Pointer, jsonLen uintptr) int32 {
+	return int32(callN(symReportSetVariables, report, uintptr(json), jsonLen))
+}
+
+func reportClearVariables(report uintptr) int32 {
+	return int32(callN(symReportClearVariables, report))
 }
 
 func reportSetVariable(report uintptr, name unsafe.Pointer, nameLen uintptr, json unsafe.Pointer, jsonLen uintptr) int32 {
@@ -102,29 +105,25 @@ func reportSetDataJSON(report uintptr, data unsafe.Pointer, dataLen uintptr) int
 	return int32(callN(symReportSetDataJSON, report, uintptr(data), dataLen))
 }
 
-func reportAddDataSourceJSON(report uintptr, name unsafe.Pointer, nameLen uintptr, data unsafe.Pointer, dataLen uintptr) int32 {
-	return int32(callN(symReportAddDataSourceJSON, report, uintptr(name), nameLen, uintptr(data), dataLen))
+func reportSetDataSourceJSON(report uintptr, name unsafe.Pointer, nameLen uintptr, json unsafe.Pointer, jsonLen uintptr) int32 {
+	return int32(callN(symReportSetDataSourceJSON, report, uintptr(name), nameLen, uintptr(json), jsonLen))
+}
+
+func reportSetDataSourcesJSON(report, count uintptr, names, nameLens, jsons, jsonLens unsafe.Pointer) int32 {
+	return int32(callN(symReportSetDataSourcesJSON, report, count,
+		uintptr(names), uintptr(nameLens), uintptr(jsons), uintptr(jsonLens)))
 }
 
 func reportClearData(report uintptr) int32 {
 	return int32(callN(symReportClearData, report))
 }
 
-func reportExportPDF(report uintptr, output unsafe.Pointer) int32 {
-	return int32(callN(symReportExportPDF, report, uintptr(output)))
+func reportExportToPDF(report uintptr, output unsafe.Pointer) int32 {
+	return int32(callN(symReportExportToPDF, report, uintptr(output)))
 }
 
-func reportExportExcel(report uintptr, output unsafe.Pointer) int32 {
-	return int32(callN(symReportExportExcel, report, uintptr(output)))
-}
-
-func reportPreviewJSON(report uintptr, output unsafe.Pointer) int32 {
-	return int32(callN(symReportPreviewJSON, report, uintptr(output)))
-}
-
-func reportExportPDFSigned(report uintptr, pkcs12 unsafe.Pointer, pkcs12Len uintptr, password unsafe.Pointer, passwordLen uintptr, output unsafe.Pointer) int32 {
-	return int32(callN(symReportExportPDFSigned,
-		report, uintptr(pkcs12), pkcs12Len, uintptr(password), passwordLen, uintptr(output)))
+func reportExportToExcel(report uintptr, output unsafe.Pointer) int32 {
+	return int32(callN(symReportExportToExcel, report, uintptr(output)))
 }
 
 func bufferFree(output unsafe.Pointer) {

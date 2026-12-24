@@ -22,31 +22,12 @@ func ABIVersion() uint32 {
 	return abiVersion()
 }
 
-// Render renders a template with JSON data and variables to PDF bytes.
-func Render(report, data, variables []byte) ([]byte, string) {
-	if err := load(); err != nil {
-		return nil, err.Error()
-	}
-	var output byteReportBuffer
-	status := renderHeadless(
-		bytesPtr(report), uintptr(len(report)),
-		bytesPtr(data), uintptr(len(data)),
-		bytesPtr(variables), uintptr(len(variables)),
-		unsafe.Pointer(&output),
-	)
-	runtime.KeepAlive(report)
-	runtime.KeepAlive(data)
-	runtime.KeepAlive(variables)
-	return takeBuffer(status, &output, "native rendering failed without an error message")
-}
-
-// NewReport creates a native report from .brp bytes.
-func NewReport(template []byte) (Report, string) {
+// NewReport creates an unloaded native report.
+func NewReport() (Report, string) {
 	if err := load(); err != nil {
 		return Report{}, err.Error()
 	}
-	handle := reportNew(bytesPtr(template), uintptr(len(template)))
-	runtime.KeepAlive(template)
+	handle := reportNew()
 	if handle == 0 {
 		return Report{}, lastError("native report could not be created")
 	}
@@ -60,7 +41,26 @@ func FreeReport(report Report) {
 	}
 }
 
-// ReportSetVariable sets a variable to a JSON value.
+// ReportLoadReport loads .brp bytes into the handle, replacing the previous template on success.
+func ReportLoadReport(report Report, template []byte) string {
+	status := reportLoadReport(report.handle, bytesPtr(template), uintptr(len(template)))
+	runtime.KeepAlive(template)
+	return statusMessage(report, status, "report could not be loaded")
+}
+
+// ReportSetVariables sets many variables from one JSON object.
+func ReportSetVariables(report Report, object []byte) string {
+	status := reportSetVariables(report.handle, bytesPtr(object), uintptr(len(object)))
+	runtime.KeepAlive(object)
+	return statusMessage(report, status, "variables could not be set")
+}
+
+// ReportClearVariables removes every variable and keeps the data sources.
+func ReportClearVariables(report Report) string {
+	return statusMessage(report, reportClearVariables(report.handle), "variables could not be cleared")
+}
+
+// ReportSetVariable sets one variable to a JSON value.
 func ReportSetVariable(report Report, name string, jsonValue []byte) string {
 	nameBytes := []byte(name)
 	status := reportSetVariable(
@@ -80,10 +80,10 @@ func ReportSetData(report Report, document []byte) string {
 	return statusMessage(report, status, "root data could not be set")
 }
 
-// ReportAddDataSource adds or replaces a named JSON data source.
-func ReportAddDataSource(report Report, name string, data []byte) string {
+// ReportSetDataSourceFromJSON validates and adds or replaces one named JSON source.
+func ReportSetDataSourceFromJSON(report Report, name string, data []byte) string {
 	nameBytes := []byte(name)
-	status := reportAddDataSourceJSON(
+	status := reportSetDataSourceJSON(
 		report.handle,
 		bytesPtr(nameBytes), uintptr(len(nameBytes)),
 		bytesPtr(data), uintptr(len(data)),
@@ -93,14 +93,36 @@ func ReportAddDataSource(report Report, name string, data []byte) string {
 	return statusMessage(report, status, "data source could not be added")
 }
 
-// ReportSetVariablesJSON sets the variables from one JSON object.
-func ReportSetVariablesJSON(report Report, jsonObject []byte) string {
-	status := reportSetVariablesJSON(report.handle, bytesPtr(jsonObject), uintptr(len(jsonObject)))
-	runtime.KeepAlive(jsonObject)
-	return statusMessage(report, status, "variables could not be set")
+// ReportSetDataSourcesFromJSON sets several named JSON sources from parallel name and document
+// slices. The native side validates the whole batch before it changes the report.
+func ReportSetDataSourcesFromJSON(report Report, names []string, jsons [][]byte) string {
+	if len(names) != len(jsons) {
+		return "data source names and documents differ in count"
+	}
+	count := len(names)
+	nameBytes := make([][]byte, count)
+	namePtrs := make([]uintptr, count)
+	nameLens := make([]uintptr, count)
+	jsonPtrs := make([]uintptr, count)
+	jsonLens := make([]uintptr, count)
+	for index := range names {
+		nameBytes[index] = []byte(names[index])
+		namePtrs[index] = uintptr(bytesPtr(nameBytes[index]))
+		nameLens[index] = uintptr(len(nameBytes[index]))
+		jsonPtrs[index] = uintptr(bytesPtr(jsons[index]))
+		jsonLens[index] = uintptr(len(jsons[index]))
+	}
+	status := reportSetDataSourcesJSON(
+		report.handle, uintptr(count),
+		addrOf(namePtrs), addrOf(nameLens), addrOf(jsonPtrs), addrOf(jsonLens),
+	)
+	runtime.KeepAlive(nameBytes)
+	runtime.KeepAlive(jsons)
+	runtime.KeepAlive(names)
+	return statusMessage(report, status, "data sources could not be set")
 }
 
-// ReportClearData removes every data source and the root data.
+// ReportClearData removes the root data and every named source.
 func ReportClearData(report Report) string {
 	return statusMessage(report, reportClearData(report.handle), "data sources could not be cleared")
 }
@@ -108,37 +130,15 @@ func ReportClearData(report Report) string {
 // ReportPDF renders the report to PDF bytes.
 func ReportPDF(report Report) ([]byte, string) {
 	var output byteReportBuffer
-	status := reportExportPDF(report.handle, unsafe.Pointer(&output))
+	status := reportExportToPDF(report.handle, unsafe.Pointer(&output))
 	return takeBuffer(status, &output, "PDF export failed")
 }
 
 // ReportExcel renders the report to an .xlsx workbook.
 func ReportExcel(report Report) ([]byte, string) {
 	var output byteReportBuffer
-	status := reportExportExcel(report.handle, unsafe.Pointer(&output))
+	status := reportExportToExcel(report.handle, unsafe.Pointer(&output))
 	return takeBuffer(status, &output, "Excel export failed")
-}
-
-// ReportPreviewJSON writes the report's preview as UTF-8 JSON.
-func ReportPreviewJSON(report Report) ([]byte, string) {
-	var output byteReportBuffer
-	status := reportPreviewJSON(report.handle, unsafe.Pointer(&output))
-	return takeBuffer(status, &output, "preview failed")
-}
-
-// ReportSignedPDF renders the report and signs it with a PKCS#12 certificate.
-func ReportSignedPDF(report Report, pkcs12 []byte, password string) ([]byte, string) {
-	passwordBytes := []byte(password)
-	var output byteReportBuffer
-	status := reportExportPDFSigned(
-		report.handle,
-		bytesPtr(pkcs12), uintptr(len(pkcs12)),
-		bytesPtr(passwordBytes), uintptr(len(passwordBytes)),
-		unsafe.Pointer(&output),
-	)
-	runtime.KeepAlive(pkcs12)
-	runtime.KeepAlive(passwordBytes)
-	return takeBuffer(status, &output, "signed PDF export failed")
 }
 
 // bytesPtr returns the address of the first byte, or nil for an empty slice. The native side
@@ -148,6 +148,14 @@ func bytesPtr(input []byte) unsafe.Pointer {
 		return nil
 	}
 	return unsafe.Pointer(&input[0])
+}
+
+// addrOf returns the address of the first element of a slice of native addresses, or nil.
+func addrOf(addresses []uintptr) unsafe.Pointer {
+	if len(addresses) == 0 {
+		return nil
+	}
+	return unsafe.Pointer(&addresses[0])
 }
 
 // takeBuffer copies a native buffer into Go memory and frees the native one.

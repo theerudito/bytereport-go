@@ -13,3 +13,15 @@ GitHub Actions build of `bytereport_ffi` (the `native-libs` workflow in the engi
 checked in with the release that uses them. Do not edit them by hand.
 
 The `.gitignore` ignores all other binaries, and keeps these five named exceptions.
+
+## ABI status in this checkout
+
+| Platform | Tracked library ABI |
+| --- | --- |
+| Linux amd64 | v4 (rebuilt and tested locally) |
+| Linux arm64, macOS amd64/arm64, Windows amd64 | v1 (not compatible with the v4 Go adapter) |
+
+The checked-in header describes ABI v4. It does not upgrade the four older
+libraries. Rebuild and verify each remaining platform with its own target
+toolchain before distributing it; the host build script alone cannot
+cross-compile those artifacts.

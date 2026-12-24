@@ -2,166 +2,246 @@ package bytereport
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"runtime"
 
 	"github.com/theerudito/bytereport-go/internal/ffi"
 )
 
-// Report is a report instance. Create it from a .brp template, set its variables and data
-// sources, then export it to PDF or Excel, sign it, or read its preview. Release it with Close
-// (a finalizer releases it too, as a safety net).
-type Report struct {
-	native ffi.Report
+// Source is one named JSON data source held in memory.
+type Source struct {
+	Name string
+	JSON []byte
 }
 
-// NewReport creates a report instance from .brp bytes.
-func NewReport(template []byte) (*Report, error) {
-	if len(template) == 0 {
-		return nil, &Error{Message: "report input is empty"}
-	}
-	native, message := ffi.NewReport(template)
-	if message != "" {
-		return nil, &Error{Message: message}
-	}
-	report := &Report{native: native}
+// FileSource is one named JSON data source read from a file on the Go host.
+type FileSource struct {
+	Name string
+	Path string
+}
+
+// Report is a report instance. Create it with NewReport, load a template, set its variables and
+// data sources, then export it. Release it with Close (a finalizer releases it too).
+type Report struct {
+	native  ffi.Report
+	loaded  bool
+	closed  bool
+	initErr string
+}
+
+// NewReport creates an empty report instance. Load a template with LoadReport or LoadReportFile.
+func NewReport() *Report {
+	native, message := ffi.NewReport()
+	report := &Report{native: native, initErr: message}
 	runtime.SetFinalizer(report, (*Report).Close)
-	return report, nil
+	return report
+}
+
+// LoadReport loads .brp bytes. A validation failure keeps the previous template.
+func (r *Report) LoadReport(template []byte) error {
+	if err := r.open(); err != nil {
+		return err
+	}
+	if len(template) == 0 {
+		return &Error{Message: "report input is empty"}
+	}
+	if message := ffi.ReportLoadReport(r.native, template); message != "" {
+		return &Error{Message: message}
+	}
+	r.loaded = true
+	return nil
+}
+
+// LoadReportFile reads a .brp file on the Go host and loads it.
+func (r *Report) LoadReportFile(path string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return &Error{Message: "cannot read report: " + err.Error()}
+	}
+	return r.LoadReport(data)
 }
 
 // Close releases the native report. Calling it more than once is safe.
 func (r *Report) Close() {
+	if r == nil || r.closed {
+		return
+	}
 	ffi.FreeReport(r.native)
 	r.native = ffi.Report{}
+	r.loaded = false
+	r.closed = true
 	runtime.SetFinalizer(r, nil)
 }
 
-// SetVariables sets many variables from a map. Optional: a report needs none of them.
-func (r *Report) SetVariables(values map[string]any) error {
-	encoded, err := json.Marshal(values)
-	if err != nil {
-		return &Error{Message: "variables are not JSON: " + err.Error()}
+// ClearData removes the root data and every named data source. Variables stay.
+func (r *Report) ClearData() error {
+	if err := r.ready(); err != nil {
+		return err
 	}
-	return r.check(ffi.ReportSetVariablesJSON(r.native, encoded))
+	return check(ffi.ReportClearData(r.native))
 }
 
-// SetVariablesJSON sets many variables from one JSON object. Any other JSON value is an error.
-func (r *Report) SetVariablesJSON(object []byte) error {
-	return r.check(ffi.ReportSetVariablesJSON(r.native, object))
+// ClearVariables removes every variable. Data sources stay.
+func (r *Report) ClearVariables() error {
+	if err := r.ready(); err != nil {
+		return err
+	}
+	return check(ffi.ReportClearVariables(r.native))
 }
 
-// SetVariable sets the variable name to value. The value is encoded as JSON: a string, a
-// number, a boolean, or nil.
+// SetVariable sets one variable. The value is encoded as JSON: a string, number, boolean, or nil.
 func (r *Report) SetVariable(name string, value any) error {
+	if err := r.ready(); err != nil {
+		return err
+	}
 	encoded, err := json.Marshal(value)
 	if err != nil {
 		return &Error{Message: "variable value is not JSON: " + err.Error()}
 	}
-	return r.check(ffi.ReportSetVariable(r.native, name, encoded))
+	return check(ffi.ReportSetVariable(r.native, name, encoded))
+}
+
+// SetVariables sets several variables from one object, replacing matching names.
+func (r *Report) SetVariables(values map[string]any) error {
+	if err := r.ready(); err != nil {
+		return err
+	}
+	encoded, err := json.Marshal(values)
+	if err != nil {
+		return &Error{Message: "variables are not JSON: " + err.Error()}
+	}
+	return check(ffi.ReportSetVariables(r.native, encoded))
+}
+
+// SetDataSourceFromJSON validates and sets one named data source from JSON bytes in memory.
+func (r *Report) SetDataSourceFromJSON(name string, data []byte) error {
+	if err := r.ready(); err != nil {
+		return err
+	}
+	return check(ffi.ReportSetDataSourceFromJSON(r.native, name, data))
+}
+
+// SetDataSourcesFromJSON sets several named data sources from memory. The whole batch is
+// validated first; a repeated name is an error.
+func (r *Report) SetDataSourcesFromJSON(sources ...Source) error {
+	if err := r.ready(); err != nil {
+		return err
+	}
+	names := make([]string, len(sources))
+	documents := make([][]byte, len(sources))
+	for index, source := range sources {
+		names[index] = source.Name
+		documents[index] = source.JSON
+	}
+	return check(ffi.ReportSetDataSourcesFromJSON(r.native, names, documents))
+}
+
+// SetDataSourceFromFile reads one named JSON data source from the Go host and sets it.
+func (r *Report) SetDataSourceFromFile(name, path string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return &Error{Message: "cannot read data source: " + err.Error()}
+	}
+	return r.SetDataSourceFromJSON(name, data)
+}
+
+// SetDataSourcesFromFile reads several named JSON data sources from the Go host. Every file is
+// read before any source changes.
+func (r *Report) SetDataSourcesFromFile(sources ...FileSource) error {
+	batch := make([]Source, len(sources))
+	for index, source := range sources {
+		data, err := os.ReadFile(source.Path)
+		if err != nil {
+			return &Error{Message: "cannot read data source: " + err.Error()}
+		}
+		batch[index] = Source{Name: source.Name, JSON: data}
+	}
+	return r.SetDataSourcesFromJSON(batch...)
 }
 
 // SetDataJSON sets the whole JSON document as the report's root data. Its keys are the bindings,
 // for example {@detalles}.
 func (r *Report) SetDataJSON(document []byte) error {
-	return r.check(ffi.ReportSetData(r.native, document))
-}
-
-// AddDataSource adds or replaces the named JSON data source name, for bindings such as {name}.
-func (r *Report) AddDataSource(name string, data []byte) error {
-	return r.check(ffi.ReportAddDataSource(r.native, name, data))
-}
-
-// AddDataSourceValue adds or replaces the named data source with a value encoded as JSON.
-func (r *Report) AddDataSourceValue(name string, value any) error {
-	encoded, err := json.Marshal(value)
-	if err != nil {
-		return &Error{Message: "data source value is not JSON: " + err.Error()}
+	if err := r.ready(); err != nil {
+		return err
 	}
-	return r.AddDataSource(name, encoded)
+	return check(ffi.ReportSetData(r.native, document))
 }
 
-// ClearData removes the root data and every named data source. Load new data after it.
-func (r *Report) ClearData() error {
-	return r.check(ffi.ReportClearData(r.native))
-}
-
-// ExportPDF renders the report to PDF bytes.
-func (r *Report) ExportPDF() ([]byte, error) {
-	pdf, message := ffi.ReportPDF(r.native)
-	return r.result(pdf, message)
-}
-
-// ExportExcel renders the report to an .xlsx workbook.
-func (r *Report) ExportExcel() ([]byte, error) {
-	workbook, message := ffi.ReportExcel(r.native)
-	return r.result(workbook, message)
-}
-
-// ExportPDFSigned renders the report and signs it with a PKCS#12 certificate. The native library must
-// be built with the signing feature.
-func (r *Report) ExportPDFSigned(pkcs12 []byte, password string) ([]byte, error) {
-	signed, message := ffi.ReportSignedPDF(r.native, pkcs12, password)
-	return r.result(signed, message)
-}
-
-// Preview returns the rendered pages as drawable items. Points are from each page's top-left
-// corner; the host draws the text with its own fonts.
-func (r *Report) Preview() (*Preview, error) {
-	raw, message := ffi.ReportPreviewJSON(r.native)
-	if _, err := r.result(raw, message); err != nil {
-		return nil, err
+// ExportToPDF renders the report and writes the PDF to a path on the Go host. An existing file is
+// replaced only after the render succeeds.
+func (r *Report) ExportToPDF(path string) error {
+	if err := r.ready(); err != nil {
+		return err
 	}
-	var preview Preview
-	if err := json.Unmarshal(raw, &preview); err != nil {
-		return nil, &Error{Message: "preview is not valid JSON: " + err.Error()}
-	}
-	return &preview, nil
-}
-
-// Preview is the rendered report: one entry per page.
-type Preview struct {
-	Pages []PreviewPage `json:"pages"`
-}
-
-// PreviewPage is one rendered page, in points.
-type PreviewPage struct {
-	Width  float64       `json:"width"`
-	Height float64       `json:"height"`
-	Items  []PreviewItem `json:"items"`
-}
-
-// PreviewItem is one drawn item. Type is "text", "path", or "image". Text uses X, Y (the baseline
-// point), Size, Bold, Italic, Color, Alpha, and Text. A path uses Points, Closed, Filled, and
-// Width (its stroke width). An image uses X, Y, Width, Height, and PNG (decoded from base64).
-// Clip is the area the item is painted inside, or nil for the whole page.
-type PreviewItem struct {
-	Type   string       `json:"type"`
-	X      float64      `json:"x"`
-	Y      float64      `json:"y"`
-	Size   float64      `json:"size"`
-	Bold   bool         `json:"bold"`
-	Italic bool         `json:"italic"`
-	Color  [3]uint8     `json:"color"`
-	Alpha  uint8        `json:"alpha"`
-	Text   string       `json:"text"`
-	Points [][2]float64 `json:"points"`
-	Closed bool         `json:"closed"`
-	Filled bool         `json:"filled"`
-	Width  float64      `json:"width"`
-	Height float64      `json:"height"`
-	PNG    []byte       `json:"png_base64"`
-	Clip   *[4]float64  `json:"clip"`
-}
-
-func (r *Report) check(message string) error {
+	data, message := ffi.ReportPDF(r.native)
 	if message != "" {
 		return &Error{Message: message}
+	}
+	return writeExport(path, data)
+}
+
+// ExportToExcel renders the report and writes the .xlsx workbook to a path on the Go host.
+func (r *Report) ExportToExcel(path string) error {
+	if err := r.ready(); err != nil {
+		return err
+	}
+	data, message := ffi.ReportExcel(r.native)
+	if message != "" {
+		return &Error{Message: message}
+	}
+	return writeExport(path, data)
+}
+
+func writeExport(path string, data []byte) error {
+	file, err := os.CreateTemp(filepath.Dir(path), ".bytereport-*")
+	if err != nil {
+		return &Error{Message: "cannot write export: " + err.Error()}
+	}
+	defer os.Remove(file.Name())
+	if _, err := file.Write(data); err != nil {
+		file.Close()
+		return &Error{Message: "cannot write export: " + err.Error()}
+	}
+	if err := file.Chmod(0o644); err != nil {
+		file.Close()
+		return &Error{Message: "cannot write export: " + err.Error()}
+	}
+	if err := file.Close(); err != nil {
+		return &Error{Message: "cannot write export: " + err.Error()}
+	}
+	if err := os.Rename(file.Name(), path); err != nil {
+		return &Error{Message: "cannot write export: " + err.Error()}
 	}
 	return nil
 }
 
-func (r *Report) result(bytes []byte, message string) ([]byte, error) {
-	if message != "" {
-		return nil, &Error{Message: message}
+// open checks that the instance can be used for loading.
+func (r *Report) open() error {
+	if r == nil || r.closed {
+		return &Error{Message: "report is closed"}
 	}
-	return bytes, nil
+	if r.initErr != "" {
+		return &Error{Message: r.initErr}
+	}
+	return nil
+}
+
+// ready checks that a template is loaded.
+func (r *Report) ready() error {
+	if err := r.open(); err != nil {
+		return err
+	}
+	if !r.loaded {
+		return &Error{Message: "report is not loaded"}
+	}
+	return nil
+}
+
+func check(message string) error {
+	if message != "" {
+		return &Error{Message: message}
+	}
+	return nil
 }

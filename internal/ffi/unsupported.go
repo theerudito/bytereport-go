@@ -10,14 +10,20 @@ const unavailable = "native ByteReport FFI is unavailable on this operating syst
 // ABIVersion returns 0 when the native library is unavailable.
 func ABIVersion() uint32 { return 0 }
 
-// Render reports that the native library is unavailable.
-func Render(_, _, _ []byte) ([]byte, string) { return nil, unavailable }
-
 // NewReport reports that the native library is unavailable.
-func NewReport(_ []byte) (Report, string) { return Report{}, unavailable }
+func NewReport() (Report, string) { return Report{}, unavailable }
 
 // FreeReport is a no-op without the native library.
 func FreeReport(_ Report) {}
+
+// ReportLoadReport reports that the native library is unavailable.
+func ReportLoadReport(_ Report, _ []byte) string { return unavailable }
+
+// ReportSetVariables reports that the native library is unavailable.
+func ReportSetVariables(_ Report, _ []byte) string { return unavailable }
+
+// ReportClearVariables reports that the native library is unavailable.
+func ReportClearVariables(_ Report) string { return unavailable }
 
 // ReportSetVariable reports that the native library is unavailable.
 func ReportSetVariable(_ Report, _ string, _ []byte) string { return unavailable }
@@ -25,11 +31,11 @@ func ReportSetVariable(_ Report, _ string, _ []byte) string { return unavailable
 // ReportSetData reports that the native library is unavailable.
 func ReportSetData(_ Report, _ []byte) string { return unavailable }
 
-// ReportAddDataSource reports that the native library is unavailable.
-func ReportAddDataSource(_ Report, _ string, _ []byte) string { return unavailable }
+// ReportSetDataSourceFromJSON reports that the native library is unavailable.
+func ReportSetDataSourceFromJSON(_ Report, _ string, _ []byte) string { return unavailable }
 
-// ReportSetVariablesJSON reports that the native library is unavailable.
-func ReportSetVariablesJSON(_ Report, _ []byte) string { return unavailable }
+// ReportSetDataSourcesFromJSON reports that the native library is unavailable.
+func ReportSetDataSourcesFromJSON(_ Report, _ []string, _ [][]byte) string { return unavailable }
 
 // ReportClearData reports that the native library is unavailable.
 func ReportClearData(_ Report) string { return unavailable }
@@ -39,9 +45,3 @@ func ReportPDF(_ Report) ([]byte, string) { return nil, unavailable }
 
 // ReportExcel reports that the native library is unavailable.
 func ReportExcel(_ Report) ([]byte, string) { return nil, unavailable }
-
-// ReportPreviewJSON reports that the native library is unavailable.
-func ReportPreviewJSON(_ Report) ([]byte, string) { return nil, unavailable }
-
-// ReportSignedPDF reports that the native library is unavailable.
-func ReportSignedPDF(_ Report, _ []byte, _ string) ([]byte, string) { return nil, unavailable }

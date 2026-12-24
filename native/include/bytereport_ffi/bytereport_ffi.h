@@ -19,31 +19,26 @@ typedef struct ByteReportBuffer {
     size_t capacity;
 } ByteReportBuffer;
 
-int32_t bytereport_render_headless(
-    const uint8_t *report_ptr,
-    size_t report_len,
-    const uint8_t *data_ptr,
-    size_t data_len,
-    const uint8_t *variables_ptr,
-    size_t variables_len,
-    ByteReportBuffer *output
-);
-
 /* Report handle: created by bytereport_report_new, released by bytereport_report_free. */
 typedef struct ByteReportReport ByteReportReport;
 
-ByteReportReport *bytereport_report_new(
-    const uint8_t *report_ptr,
-    size_t report_len
+ByteReportReport *bytereport_report_new(void);
+
+int32_t bytereport_report_load_report(
+    ByteReportReport *report,
+    const uint8_t *template_ptr,
+    size_t template_len
 );
 
 void bytereport_report_free(ByteReportReport *report);
 
-int32_t bytereport_report_set_variables_json(
+int32_t bytereport_report_set_variables(
     ByteReportReport *report,
     const uint8_t *json_ptr,
     size_t json_len
 );
+
+int32_t bytereport_report_clear_variables(ByteReportReport *report);
 
 int32_t bytereport_report_set_variable(
     ByteReportReport *report,
@@ -59,41 +54,37 @@ int32_t bytereport_report_set_data_json(
     size_t data_len
 );
 
-int32_t bytereport_report_add_data_source_json(
+int32_t bytereport_report_set_data_source_from_json(
     ByteReportReport *report,
     const uint8_t *name_ptr,
     size_t name_len,
-    const uint8_t *data_ptr,
-    size_t data_len
+    const uint8_t *json_ptr,
+    size_t json_len
+);
+
+int32_t bytereport_report_set_data_sources_from_json(
+    ByteReportReport *report,
+    size_t count,
+    const uint8_t *const *names,
+    const size_t *name_lens,
+    const uint8_t *const *jsons,
+    const size_t *json_lens
 );
 
 int32_t bytereport_report_clear_data(ByteReportReport *report);
 
-int32_t bytereport_report_export_pdf(
+int32_t bytereport_report_export_to_pdf(
     ByteReportReport *report,
     ByteReportBuffer *output
 );
 
-int32_t bytereport_report_export_excel(
+int32_t bytereport_report_export_to_excel(
     ByteReportReport *report,
     ByteReportBuffer *output
 );
 
-int32_t bytereport_report_preview_json(
-    ByteReportReport *report,
-    ByteReportBuffer *output
-);
 
-int32_t bytereport_report_export_pdf_signed(
-    ByteReportReport *report,
-    const uint8_t *pkcs12_ptr,
-    size_t pkcs12_len,
-    const uint8_t *password_ptr,
-    size_t password_len,
-    ByteReportBuffer *output
-);
-
-#define BYTEREPORT_ABI_VERSION 1
+#define BYTEREPORT_ABI_VERSION 5
 
 uint32_t bytereport_abi_version(void);
 void bytereport_buffer_free(ByteReportBuffer *buffer);
