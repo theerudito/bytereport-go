@@ -19,9 +19,12 @@ func ExampleReport_ExportToPDF() {
 		fmt.Println("load failed:", err)
 		return
 	}
-	if err := report.ExportToPDF("report.pdf"); err != nil {
+	pdf, err := report.ExportToPDF()
+	if err != nil {
 		fmt.Println("export failed:", err)
+		return
 	}
+	fmt.Println("pdf bytes:", len(pdf) > 0)
 }
 
 // ExampleABIVersion reports the C ABI version the linked library implements.

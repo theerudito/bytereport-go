@@ -3,7 +3,6 @@ package bytereport
 import (
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"runtime"
 
 	"github.com/theerudito/bytereport-go/internal/ffi"
@@ -160,61 +159,28 @@ func (r *Report) SetDataSourcesFromFile(sources ...FileSource) error {
 	return r.SetDataSourcesFromJSON(batch...)
 }
 
-// SetDataJSON sets the whole JSON document as the report's root data. Its keys are the bindings,
-// for example {@detalles}.
-func (r *Report) SetDataJSON(document []byte) error {
+// ExportToPDF renders the report and returns the PDF bytes.
+func (r *Report) ExportToPDF() ([]byte, error) {
 	if err := r.ready(); err != nil {
-		return err
-	}
-	return check(ffi.ReportSetData(r.native, document))
-}
-
-// ExportToPDF renders the report and writes the PDF to a path on the Go host. An existing file is
-// replaced only after the render succeeds.
-func (r *Report) ExportToPDF(path string) error {
-	if err := r.ready(); err != nil {
-		return err
+		return nil, err
 	}
 	data, message := ffi.ReportPDF(r.native)
 	if message != "" {
-		return &Error{Message: message}
+		return nil, &Error{Message: message}
 	}
-	return writeExport(path, data)
+	return data, nil
 }
 
-// ExportToExcel renders the report and writes the .xlsx workbook to a path on the Go host.
-func (r *Report) ExportToExcel(path string) error {
+// ExportToExcel renders the report and returns the .xlsx workbook bytes.
+func (r *Report) ExportToExcel() ([]byte, error) {
 	if err := r.ready(); err != nil {
-		return err
+		return nil, err
 	}
 	data, message := ffi.ReportExcel(r.native)
 	if message != "" {
-		return &Error{Message: message}
+		return nil, &Error{Message: message}
 	}
-	return writeExport(path, data)
-}
-
-func writeExport(path string, data []byte) error {
-	file, err := os.CreateTemp(filepath.Dir(path), ".bytereport-*")
-	if err != nil {
-		return &Error{Message: "cannot write export: " + err.Error()}
-	}
-	defer os.Remove(file.Name())
-	if _, err := file.Write(data); err != nil {
-		file.Close()
-		return &Error{Message: "cannot write export: " + err.Error()}
-	}
-	if err := file.Chmod(0o644); err != nil {
-		file.Close()
-		return &Error{Message: "cannot write export: " + err.Error()}
-	}
-	if err := file.Close(); err != nil {
-		return &Error{Message: "cannot write export: " + err.Error()}
-	}
-	if err := os.Rename(file.Name(), path); err != nil {
-		return &Error{Message: "cannot write export: " + err.Error()}
-	}
-	return nil
+	return data, nil
 }
 
 // open checks that the instance can be used for loading.

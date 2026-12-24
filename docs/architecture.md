@@ -3,7 +3,7 @@
 The Go module has three layers. Each one knows only the layer below it.
 
 ```
-pkg/bytereport      public API: NewReport, LoadReport, SetVariable, ExportToPDF, ...
+pkg/bytereport      public API: NewReport, LoadReport, SetVariable, ExportToPDF() ([]byte, error), ...
     |
 internal/ffi        loads the native library, binds its functions, converts Go values to bytes
     |

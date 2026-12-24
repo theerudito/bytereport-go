@@ -19,13 +19,12 @@ The same functions exist in every ByteReport frontend. Go uses PascalCase:
 | `ClearVariables()` | Removes every variable. |
 | `SetVariable(name, value)` | Sets one variable (JSON value). |
 | `SetVariables(map[string]any)` | Sets several variables from one map. |
-| `SetDataJSON(document)` | Sets the root data: its keys are the bindings (`{@countries}`). |
 | `SetDataSourceFromJSON(name, data)` | Sets one named source from JSON bytes in memory. |
 | `SetDataSourcesFromJSON(sources ...Source)` | Sets several named sources from memory. The whole batch is validated first. |
 | `SetDataSourceFromFile(name, path)` | Sets one named source from a JSON file. |
 | `SetDataSourcesFromFile(sources ...FileSource)` | Sets several named sources from JSON files. |
-| `ExportToPDF(path)` | Writes the PDF to a path. |
-| `ExportToExcel(path)` | Writes the `.xlsx` workbook to a path. |
+| `ExportToPDF()` | Returns the PDF as `[]byte`. |
+| `ExportToExcel()` | Returns the `.xlsx` workbook as `[]byte`. |
 | `ABIVersion()` | Returns the native ABI version. |
 
 `Source` is `{Name string; JSON []byte}`. `FileSource` is `{Name string; Path string}`. Go has no
@@ -46,7 +45,11 @@ if err := report.SetDataSourceFromFile("clientes", "clientes.json"); err != nil 
 if err := report.SetVariables(map[string]any{"region": "Norte", "year": 2026}); err != nil {
     panic(err)
 }
-if err := report.ExportToPDF("report.pdf"); err != nil {
+pdf, err := report.ExportToPDF()
+if err != nil {
+    panic(err)
+}
+if err := os.WriteFile("report.pdf", pdf, 0o644); err != nil {
     panic(err)
 }
 ```

@@ -28,9 +28,6 @@ func ReportClearVariables(_ Report) string { return unavailable }
 // ReportSetVariable reports that the native library is unavailable.
 func ReportSetVariable(_ Report, _ string, _ []byte) string { return unavailable }
 
-// ReportSetData reports that the native library is unavailable.
-func ReportSetData(_ Report, _ []byte) string { return unavailable }
-
 // ReportSetDataSourceFromJSON reports that the native library is unavailable.
 func ReportSetDataSourceFromJSON(_ Report, _ string, _ []byte) string { return unavailable }
 

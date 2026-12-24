@@ -24,7 +24,6 @@ var (
 	symReportSetVariables       uintptr
 	symReportClearVariables     uintptr
 	symReportSetVariable        uintptr
-	symReportSetDataJSON        uintptr
 	symReportSetDataSourceJSON  uintptr
 	symReportSetDataSourcesJSON uintptr
 	symReportClearData          uintptr
@@ -48,7 +47,6 @@ func bindSymbols(lib uintptr) error {
 		{&symReportSetVariables, "bytereport_report_set_variables"},
 		{&symReportClearVariables, "bytereport_report_clear_variables"},
 		{&symReportSetVariable, "bytereport_report_set_variable"},
-		{&symReportSetDataJSON, "bytereport_report_set_data_json"},
 		{&symReportSetDataSourceJSON, "bytereport_report_set_data_source_from_json"},
 		{&symReportSetDataSourcesJSON, "bytereport_report_set_data_sources_from_json"},
 		{&symReportClearData, "bytereport_report_clear_data"},
@@ -99,10 +97,6 @@ func reportClearVariables(report uintptr) int32 {
 
 func reportSetVariable(report uintptr, name unsafe.Pointer, nameLen uintptr, json unsafe.Pointer, jsonLen uintptr) int32 {
 	return int32(callN(symReportSetVariable, report, uintptr(name), nameLen, uintptr(json), jsonLen))
-}
-
-func reportSetDataJSON(report uintptr, data unsafe.Pointer, dataLen uintptr) int32 {
-	return int32(callN(symReportSetDataJSON, report, uintptr(data), dataLen))
 }
 
 func reportSetDataSourceJSON(report uintptr, name unsafe.Pointer, nameLen uintptr, json unsafe.Pointer, jsonLen uintptr) int32 {

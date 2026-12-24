@@ -73,13 +73,6 @@ func ReportSetVariable(report Report, name string, jsonValue []byte) string {
 	return statusMessage(report, status, "variable could not be set")
 }
 
-// ReportSetData sets the whole JSON document as the report's root data.
-func ReportSetData(report Report, document []byte) string {
-	status := reportSetDataJSON(report.handle, bytesPtr(document), uintptr(len(document)))
-	runtime.KeepAlive(document)
-	return statusMessage(report, status, "root data could not be set")
-}
-
 // ReportSetDataSourceFromJSON validates and adds or replaces one named JSON source.
 func ReportSetDataSourceFromJSON(report Report, name string, data []byte) string {
 	nameBytes := []byte(name)

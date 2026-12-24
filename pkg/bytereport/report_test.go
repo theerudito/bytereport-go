@@ -35,11 +35,7 @@ func loadedReport(t *testing.T, template string) *Report {
 // exportPDF exports to a temporary file and returns its bytes.
 func exportPDF(t *testing.T, report *Report) []byte {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "out.pdf")
-	if err := report.ExportToPDF(path); err != nil {
-		t.Fatal(err)
-	}
-	data, err := os.ReadFile(path)
+	data, err := report.ExportToPDF()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,11 +135,7 @@ func TestNamedSourcesBatchIsAtomicAndSupportsMemoryAndFile(t *testing.T) {
 		t.Fatalf("named sources did not render as expected")
 	}
 
-	xlsxPath := filepath.Join(t.TempDir(), "out.xlsx")
-	if err := report.ExportToExcel(xlsxPath); err != nil {
-		t.Fatal(err)
-	}
-	xlsx, err := os.ReadFile(xlsxPath)
+	xlsx, err := report.ExportToExcel()
 	if err != nil || !bytes.HasPrefix(xlsx, []byte("PK")) {
 		t.Fatalf("Excel export is not a zip workbook: %v", err)
 	}
