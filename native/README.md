@@ -8,9 +8,10 @@ includes only the file for its own GOOS and GOARCH.
 - `linux_amd64/libbytereport_ffi.so`, `linux_arm64/libbytereport_ffi.so`
 - `darwin_amd64/libbytereport_ffi.dylib`, `darwin_arm64/libbytereport_ffi.dylib`
 
-These files are versioned on purpose: `go get` must deliver them. They are copied from the
-GitHub Actions build of `bytereport_ffi` (the `native-libs` workflow in the engine repo) and
-checked in with the release that uses them. Do not edit them by hand.
+These files are versioned on purpose: `go get` must deliver them. They are built from
+`bytereport_ffi`, either per platform with `scripts/build-native.sh` (with `signing`) or by
+the `native-libs` GitHub Actions workflow (`.github/workflows/native-libs.yml` at the
+repository root, also with `signing`), and checked in with the release that uses them. Do not edit them by hand.
 
 The `.gitignore` ignores all other binaries, and keeps these five named exceptions.
 
@@ -18,10 +19,10 @@ The `.gitignore` ignores all other binaries, and keeps these five named exceptio
 
 | Platform | Tracked library ABI |
 | --- | --- |
-| Linux amd64 | v4 (rebuilt and tested locally) |
-| Linux arm64, macOS amd64/arm64, Windows amd64 | v1 (not compatible with the v4 Go adapter) |
+| Linux amd64, Linux arm64, macOS amd64/arm64, Windows amd64 | v5 with `signing`: signature component, licence and layout JSON functions, signed PDF and Excel exports (built by the `native-libs` CI workflow, run 51873244430, commit 2555922; Linux amd64 also tested locally) |
 
-The checked-in header describes ABI v4. It does not upgrade the four older
-libraries. Rebuild and verify each remaining platform with its own target
-toolchain before distributing it; the host build script alone cannot
-cross-compile those artifacts.
+The checked-in header describes ABI v5, and every tracked library implements it. To refresh
+them, run the `native-libs` workflow (`gh workflow run native-libs.yml`) and copy each artifact
+into `native/<platform>/`; the host build script alone cannot cross-compile the other
+platforms. `scripts/build-native.sh` builds `bytereport_ffi`
+with the `signing` feature.

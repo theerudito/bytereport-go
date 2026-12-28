@@ -121,8 +121,9 @@ func (r *ByteReport) SetDataSourceFromJSON(name string, data []byte) error {
 	return check(ffi.ReportSetDataSourceFromJSON(r.native, name, data))
 }
 
-// SetDataSourcesFromJSON sets several named data sources from memory. The whole batch is
-// validated first; a repeated name is an error.
+// SetDataSourcesFromJSON sets several named data sources from memory, in the order given: when
+// several hold the same top-level key, an unqualified binding ({@rows}) reads it from the first
+// one. The whole batch is validated first; a repeated name is an error.
 func (r *ByteReport) SetDataSourcesFromJSON(sources ...Source) error {
 	if err := r.ready(); err != nil {
 		return err

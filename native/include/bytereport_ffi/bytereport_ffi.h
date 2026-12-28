@@ -48,12 +48,6 @@ int32_t bytereport_report_set_variable(
     size_t json_len
 );
 
-int32_t bytereport_report_set_data_json(
-    ByteReportReport *report,
-    const uint8_t *data_ptr,
-    size_t data_len
-);
-
 int32_t bytereport_report_set_data_source_from_json(
     ByteReportReport *report,
     const uint8_t *name_ptr,
@@ -83,6 +77,54 @@ int32_t bytereport_report_export_to_excel(
     ByteReportBuffer *output
 );
 
+/*
+ * Writes the report layout (every page's draw list, what the PDF export draws) as
+ * UTF-8 JSON into `output`; release it with bytereport_buffer_free. Shape: docs/abi.md.
+ * Added to ABI version 5: resolve it as an optional symbol.
+ */
+int32_t bytereport_report_layout_json(
+    ByteReportReport *report,
+    ByteReportBuffer *output
+);
+
+/*
+ * One Digital Signature component to sign. `component_name` is the `name` of the
+ * component in the template. For _from_byte the certificate is the PKCS#12 (.p12)
+ * bytes; for _from_string it is the base64 text as UTF-8 bytes. A null password
+ * with length 0 is the empty password. Pointers only need to live for the call.
+ */
+typedef struct ByteReportSignatureComponent {
+    const uint8_t *component_name_ptr;
+    size_t component_name_len;
+    const uint8_t *certificate_ptr;
+    size_t certificate_len;
+    const uint8_t *password_ptr;
+    size_t password_len;
+} ByteReportSignatureComponent;
+
+int32_t bytereport_report_set_signature_component_from_byte(
+    ByteReportReport *report,
+    const ByteReportSignatureComponent *items,
+    size_t count
+);
+
+int32_t bytereport_report_set_signature_component_from_string(
+    ByteReportReport *report,
+    const ByteReportSignatureComponent *items,
+    size_t count
+);
+
+int32_t bytereport_report_set_licence(
+    ByteReportReport *report,
+    const uint8_t *licence_ptr,
+    size_t licence_len
+);
+
+int32_t bytereport_report_set_licence_from_file(
+    ByteReportReport *report,
+    const uint8_t *file_ptr,
+    size_t file_len
+);
 
 #define BYTEREPORT_ABI_VERSION 5
 

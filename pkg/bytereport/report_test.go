@@ -10,10 +10,10 @@ import (
 
 const itemsTemplate = `<Report><Bands>
   <Band kind="Data Band" bind="{@detalles}" x="1" y="1" w="10" h="1">
-    <Component kind="Text" bind="{@detalles.razonsocial}" x="1" y="1" w="5" h="0.2"/>
+    <Component kind="Text" bind="{@detalles.razonsocial}" x="1" y="1" w="300" h="0.2"/>
   </Band>
   <Band kind="Title Band" x="1" y="1" w="10" h="1">
-    <Component kind="Text" bind="{region}" x="1" y="1" w="5" h="0.2"/>
+    <Component kind="Text" bind="{region}" x="1" y="1" w="300" h="0.2"/>
   </Band>
 </Bands></Report>`
 
@@ -138,6 +138,30 @@ func TestNamedSourcesBatchIsAtomicAndSupportsMemoryAndFile(t *testing.T) {
 	xlsx, err := report.ExportToExcel()
 	if err != nil || !bytes.HasPrefix(xlsx, []byte("PK")) {
 		t.Fatalf("Excel export is not a zip workbook: %v", err)
+	}
+}
+
+// odd/tasks/single-brain.md T2c: the batch keeps the argument order, so an unqualified binding
+// reads the first source given, not the alphabetically first one.
+func TestSourcesBatchKeepsTheArgumentOrder(t *testing.T) {
+	sales := Source{Name: "Sales", JSON: []byte(`{"detalles":[{"razonsocial":"Sale 1"}]}`)}
+	invoices := Source{Name: "Invoices", JSON: []byte(`{"detalles":[{"razonsocial":"Invoice 1"}]}`)}
+	for _, tc := range []struct {
+		sources         []Source
+		printed, absent string
+	}{
+		{[]Source{sales, invoices}, "(Sale 1) Tj", "Invoice 1"},
+		{[]Source{invoices, sales}, "(Invoice 1) Tj", "Sale 1"},
+	} {
+		report := loadedReport(t, itemsTemplate)
+		if err := report.SetDataSourcesFromJSON(tc.sources...); err != nil {
+			t.Fatal(err)
+		}
+		printed := pdfText(exportPDF(t, report))
+		report.Close()
+		if !strings.Contains(printed, tc.printed) || strings.Contains(printed, tc.absent) {
+			t.Fatalf("want %q without %q, got %s", tc.printed, tc.absent, printed)
+		}
 	}
 }
 

@@ -31,7 +31,33 @@ var (
 	symReportExportToExcel      uintptr
 	symBufferFree               uintptr
 	symLastErrorMessage         uintptr
+
+	// Optional: older native libraries lack them, and the calls then return an error.
+	symReportSetSignatureFromByte   uintptr
+	symReportSetSignatureFromString uintptr
+	symReportSetLicence             uintptr
+	symReportSetLicenceFromFile     uintptr
+	symReportLayoutJSON             uintptr
 )
+
+// Native names of the optional functions, also used in "not supported" errors.
+const (
+	nameSetSignatureFromByte   = "bytereport_report_set_signature_component_from_byte"
+	nameSetSignatureFromString = "bytereport_report_set_signature_component_from_string"
+	nameSetLicence             = "bytereport_report_set_licence"
+	nameSetLicenceFromFile     = "bytereport_report_set_licence_from_file"
+	nameLayoutJSON             = "bytereport_report_layout_json"
+)
+
+// byteReportSignatureComponent mirrors ByteReportSignatureComponent from bytereport_ffi.h.
+type byteReportSignatureComponent struct {
+	name           unsafe.Pointer
+	nameLen        uintptr
+	certificate    unsafe.Pointer
+	certificateLen uintptr
+	password       unsafe.Pointer
+	passwordLen    uintptr
+}
 
 // bindSymbols resolves every function the adapter uses. A missing symbol means the library
 // does not match this module, and is reported as an error instead of a crash.
@@ -62,7 +88,28 @@ func bindSymbols(lib uintptr) error {
 		}
 		*symbol.address = address
 	}
+	bindOptionalSymbols(lib)
 	return nil
+}
+
+// bindOptionalSymbols resolves functions that may be missing from an older build of the
+// current ABI. Such a library still loads; only the calls that need them fail.
+func bindOptionalSymbols(lib uintptr) {
+	optional := []struct {
+		address *uintptr
+		name    string
+	}{
+		{&symReportSetSignatureFromByte, nameSetSignatureFromByte},
+		{&symReportSetSignatureFromString, nameSetSignatureFromString},
+		{&symReportSetLicence, nameSetLicence},
+		{&symReportSetLicenceFromFile, nameSetLicenceFromFile},
+		{&symReportLayoutJSON, nameLayoutJSON},
+	}
+	for _, symbol := range optional {
+		if address, err := lookupSymbol(lib, symbol.name); err == nil {
+			*symbol.address = address
+		}
+	}
 }
 
 // pointerFromAddr turns a native address into an unsafe.Pointer. The address always comes
@@ -118,6 +165,18 @@ func reportExportToPDF(report uintptr, output unsafe.Pointer) int32 {
 
 func reportExportToExcel(report uintptr, output unsafe.Pointer) int32 {
 	return int32(callN(symReportExportToExcel, report, uintptr(output)))
+}
+
+func reportLayoutJSON(symbol, report uintptr, output unsafe.Pointer) int32 {
+	return int32(callN(symbol, report, uintptr(output)))
+}
+
+func reportSetSignatureComponents(symbol, report uintptr, items unsafe.Pointer, count uintptr) int32 {
+	return int32(callN(symbol, report, uintptr(items), count))
+}
+
+func reportSetLicence(symbol, report uintptr, data unsafe.Pointer, dataLen uintptr) int32 {
+	return int32(callN(symbol, report, uintptr(data), dataLen))
 }
 
 func bufferFree(output unsafe.Pointer) {

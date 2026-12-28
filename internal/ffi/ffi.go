@@ -134,6 +134,130 @@ func ReportExcel(report Report) ([]byte, string) {
 	return takeBuffer(status, &output, "Excel export failed")
 }
 
+// ReportLayoutJSON returns the report's page layout as the native UTF-8 JSON (optional symbol).
+func ReportLayoutJSON(report Report) ([]byte, string) {
+	if report.handle == 0 {
+		return nil, "report is not initialized"
+	}
+	if symReportLayoutJSON == 0 {
+		return nil, unsupportedSymbol(nameLayoutJSON)
+	}
+	var output byteReportBuffer
+	status := reportLayoutJSON(symReportLayoutJSON, report.handle, unsafe.Pointer(&output))
+	return takeBuffer(status, &output, "layout failed")
+}
+
+// ReportSetSignatureComponentFromByte signs the named Digital Signature components with
+// PKCS#12 certificate bytes.
+func ReportSetSignatureComponentFromByte(report Report, items []SignatureItem) string {
+	return setSignatureComponents(report, symReportSetSignatureFromByte, nameSetSignatureFromByte, items)
+}
+
+// ReportSetSignatureComponentFromString signs the named Digital Signature components with
+// base64 certificate text (passed as its UTF-8 bytes).
+func ReportSetSignatureComponentFromString(report Report, items []SignatureItem) string {
+	return setSignatureComponents(report, symReportSetSignatureFromString, nameSetSignatureFromString, items)
+}
+
+// ReportSetLicence checks the product licence against the licence attribute of the template's <Key licence="..."/>.
+func ReportSetLicence(report Report, licence string) string {
+	return setLicence(report, symReportSetLicence, nameSetLicence, []byte(licence))
+}
+
+// ReportSetLicenceFromFile checks the product licence read from .licence file bytes.
+func ReportSetLicenceFromFile(report Report, data []byte) string {
+	return setLicence(report, symReportSetLicenceFromFile, nameSetLicenceFromFile, data)
+}
+
+func setLicence(report Report, symbol uintptr, name string, data []byte) string {
+	if report.handle == 0 {
+		return "report is not initialized"
+	}
+	if symbol == 0 {
+		return unsupportedSymbol(name)
+	}
+	status := reportSetLicence(symbol, report.handle, bytesPtr(data), uintptr(len(data)))
+	runtime.KeepAlive(data)
+	return statusMessage(report, status, "licence could not be checked")
+}
+
+// setSignatureComponents builds the native array in Go memory. The array holds pointers to
+// other Go memory, so everything the native side reads is pinned for the duration of the call.
+func setSignatureComponents(report Report, symbol uintptr, name string, items []SignatureItem) string {
+	if report.handle == 0 {
+		return "report is not initialized"
+	}
+	if symbol == 0 {
+		return unsupportedSymbol(name)
+	}
+	natives, owned := nativeSignatureItems(items)
+	defer owned.unpin()
+	// Runs before unpin: the credential copies are wiped once the native call has returned.
+	defer owned.wipe()
+	var array unsafe.Pointer
+	if len(natives) > 0 {
+		owned.pinner.Pin(&natives[0])
+		array = unsafe.Pointer(&natives[0])
+	}
+	status := reportSetSignatureComponents(symbol, report.handle, array, uintptr(len(natives)))
+	runtime.KeepAlive(natives)
+	runtime.KeepAlive(items)
+	return statusMessage(report, status, "signature components could not be set")
+}
+
+// callMemory is the Go memory a native call reads: pinned for the call, and the credential
+// copies made for it (passwords, binding-owned certificates) to wipe after it returns.
+type callMemory struct {
+	pinner  runtime.Pinner
+	secrets [][]byte
+}
+
+func (m *callMemory) wipe() {
+	for _, secret := range m.secrets {
+		clear(secret)
+	}
+}
+
+func (m *callMemory) unpin() {
+	m.pinner.Unpin()
+}
+
+// nativeSignatureItems builds the native items, pinning every byte slice they point to.
+func nativeSignatureItems(items []SignatureItem) ([]byteReportSignatureComponent, *callMemory) {
+	memory := &callMemory{}
+	natives := make([]byteReportSignatureComponent, len(items))
+	for index, item := range items {
+		nameBytes := []byte(item.Name)
+		passwordBytes := []byte(item.Password)
+		memory.secrets = append(memory.secrets, passwordBytes)
+		if item.OwnsCertificate {
+			memory.secrets = append(memory.secrets, item.Certificate)
+		}
+		natives[index] = byteReportSignatureComponent{
+			name:           pinnedBytes(&memory.pinner, nameBytes),
+			nameLen:        uintptr(len(nameBytes)),
+			certificate:    pinnedBytes(&memory.pinner, item.Certificate),
+			certificateLen: uintptr(len(item.Certificate)),
+			password:       pinnedBytes(&memory.pinner, passwordBytes),
+			passwordLen:    uintptr(len(passwordBytes)),
+		}
+	}
+	return natives, memory
+}
+
+// pinnedBytes pins a byte slice and returns its first byte, or nil for an empty slice.
+func pinnedBytes(pinner *runtime.Pinner, input []byte) unsafe.Pointer {
+	if len(input) == 0 {
+		return nil
+	}
+	pinner.Pin(&input[0])
+	return unsafe.Pointer(&input[0])
+}
+
+func unsupportedSymbol(name string) string {
+	return "native ByteReport library does not provide " + name + "; rebuild it with scripts/build-native.sh"
+}
+
 // bytesPtr returns the address of the first byte, or nil for an empty slice. The native side
 // copies what it reads during the call, so the Go memory only has to stay alive until it returns.
 func bytesPtr(input []byte) unsafe.Pointer {

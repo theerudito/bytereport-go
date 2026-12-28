@@ -10,7 +10,8 @@ goarch="$(go env GOARCH)"
 platform="${goos}_${goarch}"
 
 echo "building bytereport_ffi for ${platform}"
-cargo build --release --no-default-features --manifest-path "${ffi_dir}/Cargo.toml"
+# Signing is part of the published library (odd/tasks/signature-licence-api.md S13).
+cargo build --release --features signing --manifest-path "${ffi_dir}/Cargo.toml"
 
 header_src="${ffi_dir}/include/bytereport_ffi/bytereport_ffi.h"
 header_dest="${module_dir}/native/include/bytereport_ffi/bytereport_ffi.h"

@@ -42,3 +42,18 @@ func ReportPDF(_ Report) ([]byte, string) { return nil, unavailable }
 
 // ReportExcel reports that the native library is unavailable.
 func ReportExcel(_ Report) ([]byte, string) { return nil, unavailable }
+
+// ReportSetSignatureComponentFromByte reports that the native library is unavailable.
+func ReportSetSignatureComponentFromByte(_ Report, _ []SignatureItem) string { return unavailable }
+
+// ReportSetSignatureComponentFromString reports that the native library is unavailable.
+func ReportSetSignatureComponentFromString(_ Report, _ []SignatureItem) string { return unavailable }
+
+// ReportSetLicence reports that the native library is unavailable.
+func ReportSetLicence(_ Report, _ string) string { return unavailable }
+
+// ReportSetLicenceFromFile reports that the native library is unavailable.
+func ReportSetLicenceFromFile(_ Report, _ []byte) string { return unavailable }
+
+// ReportLayoutJSON reports that the native library is unavailable.
+func ReportLayoutJSON(_ Report) ([]byte, string) { return nil, unavailable }
