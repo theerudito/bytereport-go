@@ -34,8 +34,8 @@ func load() error {
 			return
 		}
 		symAbiVersion = versionSymbol
-		if version := abiVersion(); version != 5 {
-			loadErr = fmt.Errorf("native ByteReport ABI version %d is incompatible with version 5", version)
+		if version := abiVersion(); version != 6 {
+			loadErr = fmt.Errorf("native ByteReport ABI version %d is incompatible with version 6", version)
 			return
 		}
 		loadErr = bindSymbols(handle)

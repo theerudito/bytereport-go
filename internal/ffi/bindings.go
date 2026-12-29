@@ -37,7 +37,6 @@ var (
 	symReportSetSignatureFromString uintptr
 	symReportSetLicence             uintptr
 	symReportSetLicenceFromFile     uintptr
-	symReportLayoutJSON             uintptr
 )
 
 // Native names of the optional functions, also used in "not supported" errors.
@@ -46,7 +45,6 @@ const (
 	nameSetSignatureFromString = "bytereport_report_set_signature_component_from_string"
 	nameSetLicence             = "bytereport_report_set_licence"
 	nameSetLicenceFromFile     = "bytereport_report_set_licence_from_file"
-	nameLayoutJSON             = "bytereport_report_layout_json"
 )
 
 // byteReportSignatureComponent mirrors ByteReportSignatureComponent from bytereport_ffi.h.
@@ -103,7 +101,6 @@ func bindOptionalSymbols(lib uintptr) {
 		{&symReportSetSignatureFromString, nameSetSignatureFromString},
 		{&symReportSetLicence, nameSetLicence},
 		{&symReportSetLicenceFromFile, nameSetLicenceFromFile},
-		{&symReportLayoutJSON, nameLayoutJSON},
 	}
 	for _, symbol := range optional {
 		if address, err := lookupSymbol(lib, symbol.name); err == nil {
@@ -165,10 +162,6 @@ func reportExportToPDF(report uintptr, output unsafe.Pointer) int32 {
 
 func reportExportToExcel(report uintptr, output unsafe.Pointer) int32 {
 	return int32(callN(symReportExportToExcel, report, uintptr(output)))
-}
-
-func reportLayoutJSON(symbol, report uintptr, output unsafe.Pointer) int32 {
-	return int32(callN(symbol, report, uintptr(output)))
 }
 
 func reportSetSignatureComponents(symbol, report uintptr, items unsafe.Pointer, count uintptr) int32 {

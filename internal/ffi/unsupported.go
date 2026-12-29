@@ -55,5 +55,3 @@ func ReportSetLicence(_ Report, _ string) string { return unavailable }
 // ReportSetLicenceFromFile reports that the native library is unavailable.
 func ReportSetLicenceFromFile(_ Report, _ []byte) string { return unavailable }
 
-// ReportLayoutJSON reports that the native library is unavailable.
-func ReportLayoutJSON(_ Report) ([]byte, string) { return nil, unavailable }

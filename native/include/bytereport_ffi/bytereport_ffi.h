@@ -78,16 +78,6 @@ int32_t bytereport_report_export_to_excel(
 );
 
 /*
- * Writes the report layout (every page's draw list, what the PDF export draws) as
- * UTF-8 JSON into `output`; release it with bytereport_buffer_free. Shape: docs/abi.md.
- * Added to ABI version 5: resolve it as an optional symbol.
- */
-int32_t bytereport_report_layout_json(
-    ByteReportReport *report,
-    ByteReportBuffer *output
-);
-
-/*
  * One Digital Signature component to sign. `component_name` is the `name` of the
  * component in the template. For _from_byte the certificate is the PKCS#12 (.p12)
  * bytes; for _from_string it is the base64 text as UTF-8 bytes. A null password
@@ -126,7 +116,7 @@ int32_t bytereport_report_set_licence_from_file(
     size_t file_len
 );
 
-#define BYTEREPORT_ABI_VERSION 5
+#define BYTEREPORT_ABI_VERSION 6
 
 uint32_t bytereport_abi_version(void);
 void bytereport_buffer_free(ByteReportBuffer *buffer);

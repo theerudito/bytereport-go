@@ -30,8 +30,6 @@ The same functions exist in every ByteReport frontend. Go uses PascalCase:
 | `SetLicenceFromFile(data []byte)` | The same, with the bytes of a `.licence` file. |
 | `ExportToPDF()` | Returns the PDF as `[]byte` (signed when signature components are set). |
 | `ExportToExcel()` | Returns the `.xlsx` workbook as `[]byte` (signed when signature components are set). |
-| `Layout()` | Returns the page layout (`*Layout`): what `ExportToPDF` draws, page by page, for painting a preview. |
-| `LayoutJSON()` | The same layout as the native JSON (`[]byte`). |
 | `ABIVersion()` | Package function: returns the native ABI version (0 when the library cannot be loaded). |
 
 `Source` is `{Name string; JSON []byte}`. `FileSource` is `{Name string; Path string}`. Go has no
@@ -74,12 +72,11 @@ The native library for each platform is embedded with `go:embed`. On first use i
 user cache (`os.UserCacheDir()/bytereport-go/<hash>/`), checked by its SHA-256, and loaded from
 there.
 
-Every platform library under `native/` implements ABI v5. The Linux amd64 library is built from
-this tree and has the signature component, licence and layout functions; the darwin, windows and
-linux arm64 libraries were built before those functions were added, so on those platforms the
-signature, licence and layout methods return an error asking to rebuild with `bash scripts/build-native.sh` on that
-platform (the rest of the API works). The script builds for the host only, with `signing`, and
-copies the FFI header.
+Every platform library under `native/` must implement ABI v6, which is what this module requires. The
+Windows amd64 library is built from this tree. The Linux and darwin libraries are still ABI v5 builds:
+until each is rebuilt on its platform with `bash scripts/build-native.sh`, the package does not load
+there (it reports the ABI mismatch). The script builds for the host only, with `signing`, and copies
+the FFI header.
 
 ## Signature components and licence
 
@@ -128,50 +125,15 @@ licenceBytes, _ := os.ReadFile("product.licence") // the host reads the file
 err = report.SetLicenceFromFile(licenceBytes)
 ```
 
-## Page layout
-
-`Layout()` lays the report out exactly as `ExportToPDF` does and returns it as Go values, so a host
-can paint a preview without reading the PDF; `LayoutJSON()` returns the native JSON it is decoded
-from (`json.Marshal` of a `Layout` gives the same shape). Errors are the export's errors; signature
-stamps show as signed now, but nothing is signed.
-
-- `Layout{WidthPt, HeightPt, Pages}`; each `LayoutPage{Number, Total, Items}` holds the draw items
-  in painting order: the page background fill first, the page border (if any) last.
-- `LayoutItem{Clip *LayoutRect, Op LayoutOp}`; `Op.Kind` is `LayoutKindText`, `LayoutKindFill`,
-  `LayoutKindStroke` or `LayoutKindImage`, and the matching `Op.Text`, `Op.Fill`, `Op.Stroke` or
-  `Op.Image` is set.
-- Coordinates are PDF points from the page's top-left corner, `y` down; a text `Y` is its
-  baseline. `Face` is one of the 12 standard PDF fonts (`Helvetica`, `Times-Bold`, ...); colours
-  are 0-255 RGB with a 0-255 `Alpha`.
-- `LayoutImage.RGBA` is the decoded pixels (4 bytes each, row-major). In the JSON it is base64, so
-  a `w x h` picture costs about `w * h * 5.3` bytes of JSON (a 1000 x 1000 picture is about 5.3 MB).
-
-```go
-layout, err := report.Layout()
-if err != nil {
-	panic(err)
-}
-for _, page := range layout.Pages {
-	for _, item := range page.Items {
-		if item.Op.Kind == bytereport.LayoutKindText {
-			fmt.Println(page.Number, item.Op.Text.Text, item.Op.Text.X, item.Op.Text.Y)
-		}
-	}
-}
-```
-
-`bytereport_report_layout_json` is an optional symbol of ABI v5: only the Linux amd64 library
-has it today; on the other platforms both methods return the rebuild error.
-
 ## Errors
 
 Every method that can fail returns an `error` (`*bytereport.Error`) with the engine's message.
 A failed load or batch leaves the previous state unchanged.
 
-## Layout
+## Packages
 
 - `pkg/bytereport`: public API (`ByteReport`, `Source`, `FileSource`, `SignatureComponent`,
-  `SignatureComponentBase64`, `Layout` and its item types, `Error`, `ABIVersion`).
+  `SignatureComponentBase64`, `Error`, `ABIVersion`).
 - `internal/ffi`: loads the native library and calls its functions. The only package that
   knows the C ABI.
 - `native/`: the native library for each platform, embedded with `go:embed`.

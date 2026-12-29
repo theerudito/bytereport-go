@@ -134,19 +134,6 @@ func ReportExcel(report Report) ([]byte, string) {
 	return takeBuffer(status, &output, "Excel export failed")
 }
 
-// ReportLayoutJSON returns the report's page layout as the native UTF-8 JSON (optional symbol).
-func ReportLayoutJSON(report Report) ([]byte, string) {
-	if report.handle == 0 {
-		return nil, "report is not initialized"
-	}
-	if symReportLayoutJSON == 0 {
-		return nil, unsupportedSymbol(nameLayoutJSON)
-	}
-	var output byteReportBuffer
-	status := reportLayoutJSON(symReportLayoutJSON, report.handle, unsafe.Pointer(&output))
-	return takeBuffer(status, &output, "layout failed")
-}
-
 // ReportSetSignatureComponentFromByte signs the named Digital Signature components with
 // PKCS#12 certificate bytes.
 func ReportSetSignatureComponentFromByte(report Report, items []SignatureItem) string {

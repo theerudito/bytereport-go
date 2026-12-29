@@ -15,7 +15,7 @@ bytereport_engine   headless engine: accepts bytes only
 ## Layers
 
 - **`pkg/bytereport`** owns the Go types (`ByteReport`, `Source`, `FileSource`, `SignatureComponent`,
-  `SignatureComponentBase64`, `Layout`, `Error`). It encodes
+  `SignatureComponentBase64`, `Error`). It encodes
   values as JSON, reads and writes files on the Go host, and never touches C pointers.
 - **`internal/ffi`** owns the native calls. `load.go` writes the embedded library to the user
   cache, checks its SHA-256 and loads it. `bindings.go` resolves each symbol by name and checks the
@@ -30,10 +30,6 @@ bytereport_engine   headless engine: accepts bytes only
   memory and pins it (`runtime.Pinner`) for the duration of the call. There is no separate signed
   export: `ExportToPDF` and `ExportToExcel` sign the components set (the workbook with one OOXML
   package signature per printed listed component).
-
-- `bytereport_report_layout_json` is additive in ABI v5 too and bound as an optional symbol.
-  `LayoutJSON` copies the native JSON buffer into Go memory and frees it; `Layout` decodes it
-  with `encoding/json` (`LayoutOp` reads the `kind` field and fills the matching typed value).
 
 ## Lifecycle
 
