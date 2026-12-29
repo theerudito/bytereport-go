@@ -19,7 +19,7 @@ The `.gitignore` ignores all other binaries, and keeps these five named exceptio
 
 | Platform | Tracked library ABI |
 | --- | --- |
-| Linux amd64, Linux arm64, macOS amd64/arm64, Windows amd64 | v5 with `signing`: signature component, licence and layout JSON functions, signed PDF and Excel exports (built by the `native-libs` CI workflow, run 51873244430, commit 2555922; Linux amd64 also tested locally) |
+| Linux amd64, Linux arm64, macOS amd64/arm64, Windows amd64 | v5 with `signing`: signature component, licence and layout JSON functions, signed PDF and Excel exports (built by the `native-libs` CI workflow, run 52425419618, commit 3d45e07) |
 
 The checked-in header describes ABI v5, and every tracked library implements it. To refresh
 them, run the `native-libs` workflow (`gh workflow run native-libs.yml`) and copy each artifact
