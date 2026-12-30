@@ -1,0 +1,71 @@
+# Workflow for the PUBLIC repository theerudito/bytereport-go (copy it to .github/workflows/ there).
+# It builds bytereport_ffi from the PRIVATE repository theerudito/bytereport, using the read-only
+# token stored as the BYTEREPORT_READ_TOKEN secret of bytereport-go. Minutes of a public repository
+# are free; the private source is only read, never published. Only the compiled libraries are
+# uploaded as artifacts.
+
+name: native-libs
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows_amd64
+            files: bytereport_ffi.dll bytereport_ffi.dll.lib
+          - os: ubuntu-latest
+            platform: linux_amd64
+            files: libbytereport_ffi.so
+          - os: ubuntu-24.04-arm
+            platform: linux_arm64
+            files: libbytereport_ffi.so
+          - os: macos-15-intel
+            platform: darwin_amd64
+            files: libbytereport_ffi.dylib
+          - os: macos-latest
+            platform: darwin_arm64
+            files: libbytereport_ffi.dylib
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout the public Go repository
+        uses: actions/checkout@v4
+
+      - name: Checkout the private ByteReport source (read-only token)
+        uses: actions/checkout@v4
+        with:
+          repository: theerudito/bytereport
+          token: ${{ secrets.BYTEREPORT_READ_TOKEN }}
+          path: src
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Check the ABI version
+        shell: bash
+        run: |
+          abi="$(sed -nE 's/^pub const BYTEREPORT_ABI_VERSION: u32 = ([0-9]+);/\1/p' src/bytereport_ffi/src/abi.rs)"
+          echo "ABI $abi"
+          [[ "$abi" == "6" ]] || { echo "unexpected ABI $abi"; exit 1; }
+
+      - name: Build bytereport_ffi
+        working-directory: src/bytereport_ffi
+        run: cargo build --release --no-default-features --features signing
+
+      - name: Collect native library
+        shell: bash
+        run: |
+          mkdir -p out/${{ matrix.platform }}
+          for f in ${{ matrix.files }}; do
+            cp "src/bytereport_ffi/target/release/$f" "out/${{ matrix.platform }}/"
+          done
+          ls -la "out/${{ matrix.platform }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: out/${{ matrix.platform }}
+          if-no-files-found: error
